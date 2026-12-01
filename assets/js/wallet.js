@@ -1,6 +1,6 @@
 // one wallet for every page: EIP-6963 discovery, a picker, connect, the Elysium network, balances,
 // and the chip in the nav. STYX never sees a key: everything here asks the wallet.
-import { $, $$, PHONE, CHAIN, TOKENS, esc, short, copy, addrUrl } from './core.js?v=2';
+import { $, $$, PHONE, CHAIN, TOKENS, esc, short, copy, addrUrl } from './core.js?v=3';
 
 export const W = { p: null, info: null, addr: null, chain: null, bal: {} };
 const subs = new Set();

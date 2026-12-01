@@ -1,9 +1,9 @@
 // the home page: hero river, live strip, the sinking record, the crossing stage, pay links, payroll, the river feed, the ferry dial
-import { $, $$, RM, PHONE, CHAIN, VAULT, TOKENS, api, config, boot, rail, onFrame, liveStatus, refreshStatus, waterline, markS, countUp, fmt, fmtInt, smart, short, ago, esc, isAddr, toUnits, payLink, copy, txUrl, addrUrl, OUT, splitWords, lenis } from './core.js?v=2';
-import { river } from './scene.js?v=2';
-import { deep, scramble } from './deep.js?v=2';
-import { W, onWallet, openPicker, reconnect } from './wallet.js?v=2';
-import { navbar } from './navbar.js?v=3';
+import { $, $$, RM, PHONE, CHAIN, VAULT, TOKENS, api, config, boot, rail, onFrame, liveStatus, refreshStatus, waterline, markS, countUp, fmt, fmtInt, smart, short, ago, esc, isAddr, toUnits, payLink, copy, txUrl, addrUrl, OUT, splitWords, lenis } from './core.js?v=3';
+import { river } from './scene.js?v=3';
+import { deep, scramble } from './deep.js?v=3';
+import { W, onWallet, openPicker, reconnect } from './wallet.js?v=3';
+import { navbar } from './navbar.js?v=4';
 
 boot(); navbar(); rail(); deep(); reconnect();
 let CWk = null, ripBoost = 0, lastStatus = null;
@@ -37,65 +37,45 @@ const WMk = waterline(undefined, { period: 0.062, duty: 0.52, gap: 0.03 });
 wordBox.appendChild(WMk.svg);
 
 function heroLayout(W, H) {
-  const wide = W >= 900;
-  if (wide) {
-    const s = Math.max(0.72, Math.min(1.15, W / 1440)), cx = W / 2;
-    const wmW = Math.min(W * 0.5, 780), wmH = wmW / WMk.aspect, cw = Math.min(660, W * 0.6);
-    Object.assign(copyEl.style, { left: (cx - cw / 2) + 'px', right: 'auto', width: cw + 'px', padding: '0' });
-    const copyH = copyEl.offsetHeight || 200, below = wmH * (1 - WMk.wlFrac);
-    const WL = Math.round(Math.max(H * 0.34, Math.min(H * 0.5, H - (below + 30 + copyH + 150))));
-    const top = WL - WMk.wlFrac * wmH, ctop = top + wmH + 30;
-    Object.assign(wordBox.style, { width: wmW + 'px', left: (cx - wmW / 2) + 'px', top: top + 'px', transform: 'none' });
-    copyEl.style.top = ctop + 'px';
-    const fy = Math.min(H - 46, Math.max(ctop + copyH + 118, H - 88));
-    return {
-      WL, s,
-      ridges: [
-        { peaks: [[0.04, 0.52, 0.07], [0.15, 0.36, 0.055], [0.85, 0.38, 0.055], [0.96, 0.54, 0.07]], angle: 90, gap: 6, ha: 0.18, oa: 0.45, ow: 1, lw: 0.7, depth: 0.2, rough: 6 },
-        { peaks: [[0.02, 0.4, 0.05], [0.1, 0.56, 0.04], [0.18, 0.24, 0.035], [0.82, 0.27, 0.035], [0.9, 0.5, 0.04], [0.985, 0.42, 0.05]], angle: 72, gap: 4.2, ha: 0.34, oa: 0.85, ow: 1.4, depth: 0.5, rough: 7 },
-        { peaks: [[0.05, 0.28, 0.04], [0.14, 0.17, 0.03], [0.86, 0.19, 0.03], [0.95, 0.3, 0.04]], angle: -62, gap: 3.4, ha: 0.5, cross: 0.28, oa: 0.95, ow: 1.5, depth: 0.85, rough: 5 },
-      ],
-      moon: { x: cx + wmW * 0.36, y: Math.max(104, top - Math.max(70, top * 0.42)), r: Math.max(18, Math.min(30, H * 0.032)) },
-      stars: 54, starMaxY: WL * 0.8, starOk: (x, y) => y > 84 && !(x > cx - wmW / 2 - 30 && x < cx + wmW / 2 + 30 && y > top - 30),
-      mist: [[W * 0.01, W * 0.26, WL - 12, 0.55, 5], [W * 0.74, W * 0.99, WL - 12, 0.55, 4], [W * 0.06, W * 0.22, WL - 24, 0.35, 3], [W * 0.78, W * 0.94, WL - 26, 0.35, 3]],
-      ferry: { x0: W * 0.13, x1: W * 0.87, y: fy, s: 0.6 * s, T: 52 },
-      clear: [
-        { x0: cx - wmW / 2 - 16, y0: WL + 4, x1: cx + wmW / 2 + 16, y1: top + wmH + 8, f: 50, fy: 0.3 },
-        { x0: cx - cw / 2 - 20, y0: ctop - 14, x1: cx + cw / 2 + 20, y1: ctop + copyH + 12, f: 90, fy: 0.6 },
-      ],
-      density: (x, y) => Math.min(1, 0.22 + 0.55 * Math.exp(-(((y - fy) / 70) ** 2)) + 0.6 * Math.exp(-(((y - WL) / 26) ** 2)) * (Math.abs(x - cx) > wmW * 0.5 ? 1 : 0.3)),
-      notes: true,
-    };
-  }
-  // phone and narrow screens: the word on the water, the copy under it, the ferry at the bottom
-  const wmW = W * 0.84, wmH = wmW / WMk.aspect;
-  const copyH = copyEl.offsetHeight || 260;
-  const WL = Math.round(Math.max(H * 0.3, Math.min(H * 0.38, H - (wmH * (1 - WMk.wlFrac) + 28 + copyH + 150))));
-  const top = WL - WMk.wlFrac * wmH;
-  Object.assign(wordBox.style, { width: wmW + 'px', left: ((W - wmW) / 2) + 'px', top: top + 'px', transform: 'none' });
-  const ctop = top + wmH + 26;
-  Object.assign(copyEl.style, { left: '0', right: '0', width: 'auto', top: ctop + 'px', padding: '' });
-  const fy = Math.min(H - 70, Math.max(ctop + copyH + 96, H - 110));
+  // the word and the doors float in the sky between the cliffs; the river below is busy with boats
+  const wide = W >= 900, cx = W / 2;
+  const wmW = wide ? Math.min(W * 0.4, 620) : W * 0.76, wmH = wmW / WMk.aspect, cw = wide ? Math.min(560, W * 0.6) : W;
+  Object.assign(copyEl.style, wide ? { left: (cx - cw / 2) + 'px', right: 'auto', width: cw + 'px', padding: '0' } : { left: '0', right: '0', width: 'auto', padding: '' });
+  const copyH = copyEl.offsetHeight || (wide ? 48 : 110);
+  const top = Math.round(wide ? Math.max(92, H * 0.19) : Math.max(84, H * 0.16));
+  const ctop = top + wmH + (wide ? 36 : 28);
+  const WL = Math.round(Math.max(ctop + copyH + (wide ? 70 : 50), H * (wide ? 0.6 : 0.58)));
+  Object.assign(wordBox.style, { width: wmW + 'px', left: (cx - wmW / 2) + 'px', top: top + 'px', transform: 'none' });
+  copyEl.style.top = ctop + 'px';
+  const s = wide ? Math.max(0.72, Math.min(1.15, W / 1440)) : 0.75;
+  const fy = WL + (H - WL) * (wide ? 0.5 : 0.55);
+  const inWord = (x, y) => x > cx - wmW / 2 - 30 && x < cx + wmW / 2 + 30 && y > top - 30 && y < ctop + copyH + 20;
   return {
-    WL, s: 0.75,
-    ridges: [
-      { peaks: [[-0.02, 0.62, 0.06], [1.02, 0.7, 0.06]], angle: 90, gap: 5, ha: 0.2, oa: 0.45, ow: 1, lw: 0.7, depth: 0.2, rough: 4 },
-      { peaks: [[-0.04, 0.5, 0.05], [0.04, 0.3, 0.03], [0.97, 0.36, 0.03], [1.04, 0.56, 0.05]], angle: 72, gap: 3.6, ha: 0.34, oa: 0.85, ow: 1.2, depth: 0.5, rough: 4 },
+    WL, s, clouds: wide ? 6 : 3, cloudMin: 0.1, cloudMax: wide ? 0.28 : 0.22, birds: true, glint: true, rings: true,
+    fleet: { max: wide ? 5 : 3, start: wide ? 3 : 2, every: 6 },
+    ridges: wide ? [
+      { peaks: [[0.04, 0.5, 0.07], [0.15, 0.34, 0.055], [0.85, 0.36, 0.055], [0.96, 0.52, 0.07]], angle: 90, gap: 6, ha: 0.18, oa: 0.45, ow: 1, lw: 0.7, depth: 0.2, rough: 6 },
+      { peaks: [[0.02, 0.4, 0.05], [0.1, 0.55, 0.04], [0.19, 0.24, 0.035], [0.81, 0.27, 0.035], [0.9, 0.5, 0.04], [0.985, 0.42, 0.05]], angle: 72, gap: 4.2, ha: 0.34, oa: 0.85, ow: 1.4, depth: 0.5, rough: 7 },
+      { peaks: [[0.05, 0.27, 0.04], [0.14, 0.16, 0.03], [0.86, 0.18, 0.03], [0.95, 0.29, 0.04]], angle: -62, gap: 3.4, ha: 0.5, cross: 0.28, oa: 0.95, ow: 1.5, depth: 0.85, rough: 5 },
+    ] : [
+      { peaks: [[-0.02, 0.5, 0.07], [1.02, 0.56, 0.07]], angle: 90, gap: 5, ha: 0.2, oa: 0.45, ow: 1, lw: 0.7, depth: 0.2, rough: 4 },
+      { peaks: [[-0.04, 0.4, 0.06], [0.06, 0.24, 0.035], [0.94, 0.28, 0.035], [1.04, 0.44, 0.06]], angle: 72, gap: 3.6, ha: 0.34, oa: 0.85, ow: 1.2, depth: 0.5, rough: 4 },
     ],
-    moon: { x: W * 0.76, y: Math.max(96, WL * 0.36), r: 16 },
-    stars: 22, starMaxY: WL * 0.6, starOk: (x, y) => y > 76,
-    mist: [[W * 0.02, W * 0.4, WL - 10, 0.5, 4], [W * 0.6, W, WL - 14, 0.45, 3]],
-    ferry: { x0: W * 0.2, x1: W * 0.8, y: fy, s: 0.42, T: 30 },
-    clear: [{ x0: 10, y0: ctop - 14, x1: W - 10, y1: ctop + copyH + 14, f: 46, fy: 0.6 }],
-    density: (x, y) => Math.min(1, 0.22 + 0.7 * Math.exp(-(((y - fy) / 60) ** 2)) + 0.5 * Math.exp(-(((y - WL) / 24) ** 2))),
+    moon: wide ? { x: W * 0.79, y: Math.max(110, H * 0.17), r: Math.max(18, Math.min(30, H * 0.032)) } : { x: W * 0.8, y: top - 18 < 96 ? ctop + copyH + 26 : 96, r: 15 },
+    stars: wide ? 60 : 24, starMaxY: WL * 0.9, starOk: (x, y) => y > 76 && !inWord(x, y),
+    mist: [[W * 0.01, W * 0.3, WL - 12, 0.55, 5], [W * 0.7, W * 0.99, WL - 12, 0.55, 4], [W * 0.2, W * 0.8, WL - 6, 0.3, 3]],
+    ferry: { x0: W * 0.12, x1: W * 0.88, y: fy, s: (wide ? 0.6 : 0.42) * (wide ? s : 1), T: wide ? 52 : 34 },
+    clear: [],
+    density: (x, y) => Math.min(1, 0.26 + 0.5 * Math.exp(-(((y - fy) / 80) ** 2)) + 0.5 * Math.exp(-(((y - WL) / 22) ** 2))),
     notes: true,
   };
 }
 const hero = river($('#hero-c'), heroLayout, { seed: 5 });
+if (!RM) WMk.enter();
 document.fonts && document.fonts.ready.then(() => dispatchEvent(new Event('resize')));
 
 // the wordmark's lower half ripples like a reflection; entering sends one big ripple through it
-if (!RM) onFrame(now => { ripBoost *= 0.965; WMk.tick(now / 1000, 1 + ripBoost * 5); }, heroEl, 40);
+if (!RM) onFrame(now => { ripBoost *= 0.94; WMk.tick(now / 1000, 1 + ripBoost * 1.6); }, heroEl, 40);
 // scroll: the cliffs and stars lag behind, the word and the copy drift and fade
 addEventListener('scroll', () => {
   const y = scrollY; if (y > innerHeight * 1.2) return;
@@ -401,7 +381,7 @@ $$('.qa button').forEach(b => b.addEventListener('click', () => { const q = b.pa
     const y0 = h2.top - sr.top - 16, y1 = cta.bottom - sr.top + 16;
     const wide = W >= 900;
     return {
-      WL, s: wide ? 0.9 : 0.7,
+      WL, s: wide ? 0.9 : 0.7, clouds: wide ? 4 : 2, cloudMin: 0.15, cloudMax: 0.7, birds: true,
       ridges: [],
       moon: wide ? { x: W * 0.16, y: Math.max(90, WL * 0.3), r: 22 } : null,
       stars: wide ? 30 : 14, starMaxY: WL * 0.8, starOk: (x, y) => y > 60,
@@ -413,7 +393,7 @@ $$('.qa button').forEach(b => b.addEventListener('click', () => { const q = b.pa
     };
   };
   river($('#close-c'), layout, { seed: 23, flow: 0.8 });
-  if (!RM) onFrame(now => CWk.tick(now / 1000, 1.2), sec, 40);
+  if (!RM) { onFrame(now => CWk.tick(now / 1000, 1.2), sec, 40); new IntersectionObserver((es, o) => { if (es[0].isIntersecting) { CWk.enter(); o.disconnect(); } }, { threshold: 0.35 }).observe(box); }
 })();
 
 // =====================================================================================  09: the crowd around the river

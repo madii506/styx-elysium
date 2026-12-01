@@ -1,7 +1,7 @@
-// the navigation bar for every page: the brand, four menus with engraved icons, quick links, a command palette
-// (Ctrl K or /), the bridge, X, the wallet chip and the app. Built from one list so every page matches.
-import { $, $$, RM, VAULT, CHAIN, esc, copy, lenis, onFrame, markS, config } from './core.js?v=2';
-import { W, openPicker, mountChip, toElysium, errMsg, toast, ADD_PARAMS, listWallets } from './wallet.js?v=2';
+// the navigation bar for every page: the brand, four menus with engraved icons, quick links, the bridge,
+// the explorer, X, the wallet chip and the app. Built from one list so every page matches.
+import { $, $$, CHAIN, esc, lenis, onFrame, markS, config } from './core.js?v=3';
+import { openPicker, mountChip } from './wallet.js?v=3';
 
 const HOME = location.pathname === '/' || location.pathname === '/index.html';
 const h = id => (HOME ? '' : '/') + '#' + id;
@@ -71,8 +71,11 @@ const MENUS = [
   ] },
 ];
 
+function mountChipLater() { mountChip(); }
+
 export function navbar() {
   const nav = $('.nav'); if (!nav) return;
+  nav.classList.add('nv-ready');
   nav.innerHTML = `
   <div class="nv-l"><a class="nav-mark" href="/" aria-label="STYX home"><span class="nv-s"></span><span class="nv-word">STYX</span></a></div>
   <nav class="nv-c" aria-label="Main">
@@ -85,7 +88,6 @@ export function navbar() {
     <a class="nv-b nv-q" href="${h('faq')}">FAQ</a>
   </nav>
   <div class="nav-end">
-    <button class="nv-k" type="button" aria-label="Search and commands (Ctrl K)">${ico('search')}<span>Search</span><kbd>Ctrl K</kbd></button>
     <a class="nv-k nv-br" href="${CHAIN.bridge}" target="_blank" rel="noopener" title="Bridge to Elysium">${ico('bridge')}<span>Bridge</span></a>
     <a class="nv-k nv-ex" href="${CHAIN.explorer}" target="_blank" rel="noopener" title="Elysium explorer">${ico('out')}<span>Explorer</span></a>
     <a class="nv-x" target="_blank" rel="noopener" aria-label="STYX on X" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l16 16M20 4 4 20" /></svg></a>
@@ -94,14 +96,30 @@ export function navbar() {
   </div>
   <i class="nv-prog" aria-hidden="true"></i>`;
   const s = markS({ fill: '#f2efe6' }); $('.nv-s', nav).appendChild(s.svg);
-  if (navigator.platform && /Mac|iPhone|iPad/.test(navigator.platform)) $('.nv-k kbd', nav).textContent = '⌘K';
-  mountChip();
+  // number the items for the staggered entrance; on the gated home page it plays when you enter
+  mountChipLater(nav);
+  const play = () => { [...$$('.nv-l>*', nav), ...$$('.nv-c>.nv-dd, .nv-c>a', nav), ...$$('.nav-end>*', nav)].forEach((el, i) => el.style.setProperty('--n', i)); nav.classList.remove('nv-anim'); void nav.offsetWidth; nav.classList.add('nv-anim'); };
+  if (document.body.classList.contains('gated')) new MutationObserver((m, o) => { if (!document.body.classList.contains('gated')) { o.disconnect(); play(); } }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  else requestAnimationFrame(play);
 
   // the hover ink: one soft pill that slides to whichever item the pointer is on
   const c = $('.nv-c', nav), ink = $('.nv-ink', nav);
   const moveInk = el => { if (!el) { ink.style.opacity = '0'; return; } const r = el.getBoundingClientRect(), cr = c.getBoundingClientRect(); ink.style.opacity = '1'; ink.style.width = r.width + 'px'; ink.style.transform = `translateX(${(r.left - cr.left).toFixed(1)}px)`; };
+  let active = null;
   $$('.nv-b', c).forEach(b => b.addEventListener('pointerenter', () => moveInk(b)));
-  c.addEventListener('pointerleave', () => { moveInk(null); });
+  c.addEventListener('pointerleave', () => moveInk(active));
+  if (HOME) {
+    // which nav item belongs to which part of the page
+    const owner = { idea: 1, dive: 1, sees: 1, works: 1, how: 1, waterline: 1, whynot: 1, use: 0, links: 5, payroll: 0, uses: 0, 'the-river': 4, river: 4, coin: 2, ferry: 2, built: 2, status: 6, reference: 7, words: 7, faq: 7 };
+    const items = [...$$('.nv-dd', c).map(d => $('.nv-b', d)), ...$$('.nv-c > a.nv-b', nav)];   // 0-3 menus, 4 River, 5 Pay links, 6 Status, 7 FAQ
+    const io = new IntersectionObserver(es => es.forEach(e => {
+      if (!e.isIntersecting) return;
+      const i = owner[e.target.id]; const el = i == null ? null : items[i];
+      if (el && el !== active) { active = el; items.forEach(x => x.classList.toggle('cur', x === el)); if (!c.matches(':hover')) moveInk(el); }
+    }), { rootMargin: '-48% 0px -48% 0px' });
+    Object.keys(owner).forEach(id => { const el = document.getElementById(id); if (el) io.observe(el); });
+    new IntersectionObserver(es => { if (es[0].isIntersecting) { active = null; items.forEach(x => x.classList.remove('cur')); moveInk(null); } }, { rootMargin: '-10% 0px -60% 0px' }).observe($('.hero') || document.body);
+  }
 
   // menus open on hover (with a grace period) and on click/keyboard
   let openDd = null, closeT = 0;
@@ -138,70 +156,12 @@ export function navbar() {
   const sheet = $('.sheet');
   if (sheet) {
     sheet.innerHTML = MENUS.map(m => `<div class="sh-g"><span class="out-k">${m.k}</span>${m.items.map(it => `<a href="${it.u}">${ico(it.i)}${esc(it.t)}</a>`).join('')}</div>`).join('') +
-      `<div class="sh-b"><button class="btn btn-ghost" type="button" id="sh-k">Search</button><button class="btn btn-ghost" type="button" id="sh-w">Connect wallet</button><a class="btn" href="/app">Open app</a></div>`;
+      `<div class="sh-b"><button class="btn btn-ghost" type="button" id="sh-w">Connect wallet</button><a class="btn btn-ghost" href="${CHAIN.bridge}" target="_blank" rel="noopener">Bridge</a><a class="btn" href="/app">Open app</a></div>`;
     const closeSheet = () => { document.body.classList.remove('menu'); $('.nav-menu').setAttribute('aria-expanded', 'false'); if (lenis) lenis.start(); };
     $$('a', sheet).forEach(a => a.addEventListener('click', closeSheet));
-    $('#sh-k', sheet).addEventListener('click', () => { closeSheet(); palette(); });
     $('#sh-w', sheet).addEventListener('click', () => { closeSheet(); openPicker(); });
   }
   const mb = $('.nav-menu', nav);
   mb.addEventListener('click', () => { const o = document.body.classList.toggle('menu'); mb.setAttribute('aria-expanded', String(o)); if (lenis) o ? lenis.stop() : lenis.start(); });
 
-  // the palette
-  $('.nv-k', nav).addEventListener('click', () => palette());
-  addEventListener('keydown', e => {
-    const typing = /INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || '') || (document.activeElement && document.activeElement.isContentEditable);
-    if ((e.key === 'k' || e.key === 'K') && (e.metaKey || e.ctrlKey)) { e.preventDefault(); palette(); }
-    else if (e.key === '/' && !typing && !document.body.classList.contains('gated')) { e.preventDefault(); palette(); }
-  });
-}
-
-// ---------- the command palette ----------
-let pal = null;
-function commands() {
-  const go = u => () => { location.href = u; };
-  const list = [];
-  MENUS.forEach(m => m.items.forEach(it => list.push({ g: m.k, i: it.i, t: it.t, d: it.d, run: go(it.u) })));
-  list.push(
-    { g: 'Actions', i: 'wallet', t: W.addr ? 'Wallet connected' : 'Connect a wallet', d: W.addr ? W.addr : 'Any EVM wallet in this browser', run: () => openPicker() },
-    { g: 'Actions', i: 'net', t: 'Add Elysium to my wallet', d: 'Chain 99901, HYPE for gas', run: async () => { try { const p = W.p || (listWallets()[0] || {}).provider; if (!p) return openPicker(); await p.request({ method: 'wallet_addEthereumChain', params: [ADD_PARAMS] }); toast('Elysium is in your wallet.'); } catch (e) { toast(errMsg(e)); } } },
-    { g: 'Actions', i: 'link', t: 'Make a pay link', d: 'In the app', run: go('/app') },
-    { g: 'Actions', i: 'receipt', t: 'Pay a link', d: 'Paste a STYX pay link', run: go('/app#pay') },
-    { g: 'Actions', i: 'list', t: 'Check a payroll list', d: 'In the app', run: go('/app#payroll') },
-    { g: 'Actions', i: 'copy', t: 'Copy the vault address', d: VAULT, run: () => { copy(VAULT); toast('Vault address copied.'); } },
-    { g: 'Elysium', i: 'out', t: 'Open the explorer', d: 'elysium.kinetiq.xyz', run: () => window.open(CHAIN.explorer, '_blank', 'noopener') },
-    { g: 'Elysium', i: 'bridge', t: 'Bridge to Elysium', d: 'elysium.kinetiq.xyz/bridge', run: () => window.open(CHAIN.bridge, '_blank', 'noopener') },
-  );
-  return list;
-}
-export function palette() {
-  if (!pal) {
-    pal = document.createElement('div'); pal.className = 'pal'; pal.hidden = true; pal.setAttribute('role', 'dialog'); pal.setAttribute('aria-modal', 'true'); pal.setAttribute('aria-label', 'Search and commands');
-    pal.innerHTML = `<div class="pal-in"><div class="pal-q">${ico('search')}<input type="text" placeholder="Search STYX or run a command" aria-label="Search" spellcheck="false" autocomplete="off"><kbd>Esc</kbd></div><div class="pal-l" role="listbox"></div></div>`;
-    document.body.appendChild(pal);
-    const inp = $('input', pal), lst = $('.pal-l', pal);
-    let sel = 0, shown = [];
-    const draw = () => {
-      const q = inp.value.trim().toLowerCase();
-      shown = commands().filter(c => !q || (c.t + ' ' + c.d + ' ' + c.g).toLowerCase().includes(q));
-      sel = Math.min(sel, Math.max(0, shown.length - 1));
-      let g = '';
-      lst.innerHTML = shown.length ? shown.map((c, i) => { const head = c.g !== g ? `<div class="pal-g">${esc(g = c.g)}</div>` : ''; return head + `<button type="button" class="pal-it${i === sel ? ' on' : ''}" data-i="${i}" role="option">${ico(c.i)}<span><b>${esc(c.t)}</b><small>${esc(c.d)}</small></span><i>↵</i></button>`; }).join('') : `<p class="pal-0">Nothing matches. Try “pay”, “vault” or “docs”.</p>`;
-    };
-    const run = i => { const c = shown[i]; if (!c) return; close(); c.run(); };
-    const close = () => { pal.hidden = true; if (lenis) lenis.start(); };
-    inp.addEventListener('input', () => { sel = 0; draw(); });
-    inp.addEventListener('keydown', e => {
-      if (e.key === 'ArrowDown') { e.preventDefault(); sel = Math.min(shown.length - 1, sel + 1); draw(); $('.pal-it.on', lst)?.scrollIntoView({ block: 'nearest' }); }
-      if (e.key === 'ArrowUp') { e.preventDefault(); sel = Math.max(0, sel - 1); draw(); $('.pal-it.on', lst)?.scrollIntoView({ block: 'nearest' }); }
-      if (e.key === 'Enter') { e.preventDefault(); run(sel); }
-      if (e.key === 'Escape') close();
-    });
-    lst.addEventListener('click', e => { const b = e.target.closest('.pal-it'); if (b) run(+b.dataset.i); });
-    lst.addEventListener('pointermove', e => { const b = e.target.closest('.pal-it'); if (b && +b.dataset.i !== sel) { sel = +b.dataset.i; $$('.pal-it', lst).forEach(x => x.classList.toggle('on', x === b)); } });
-    pal.addEventListener('click', e => { if (e.target === pal) close(); });
-    pal._draw = draw; pal._inp = inp;
-  }
-  pal.hidden = false; if (lenis) lenis.stop();
-  pal._inp.value = ''; pal._draw(); setTimeout(() => pal._inp.focus(), 20);
 }

@@ -1,8 +1,8 @@
 // the 404: the ferry adrift on an empty river
-import { boot } from './core.js?v=2';
-import { river } from './scene.js?v=2';
-import { navbar } from './navbar.js?v=3';
-import { reconnect } from './wallet.js?v=2';
+import { boot } from './core.js?v=3';
+import { river } from './scene.js?v=3';
+import { navbar } from './navbar.js?v=4';
+import { reconnect } from './wallet.js?v=3';
 boot(); navbar(); reconnect();
 river(document.getElementById('c'), (W, H) => ({
   WL: Math.round(H * 0.66), s: W > 700 ? 0.9 : 0.7,

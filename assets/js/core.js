@@ -109,17 +109,27 @@ export function waterline(g = WM, o = {}) {
   svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', 'STYX');
   const rows = []; let y = wl + gap / 2;
   while (y < g.y + g.h + 4) { rows.push(y); y += period; }
+  // the clips stay still and the letters move inside them: the top can rise out of the water,
+  // and every stripe below can slide on its own, like a reflection on moving water
   svg.innerHTML = `<defs><path id="${id}p" d="${g.d}"/><clipPath id="${id}a"><rect x="${g.x - 400}" y="${g.y - 400}" width="${g.w + 800}" height="${wl - gap / 2 - g.y + 400}"/></clipPath>` +
-    `<clipPath id="${id}b">${rows.map(r => `<rect x="${g.x - 400}" y="${r.toFixed(1)}" width="${g.w + 800}" height="${(period * duty).toFixed(1)}"/>`).join('')}</clipPath></defs>` +
-    `<use href="#${id}p" class="solid" clip-path="url(#${id}a)"/><use href="#${id}p" class="rip" clip-path="url(#${id}b)"/>`;
-  const rects = [...svg.querySelectorAll(`#${id}b rect`)];
+    rows.map((r, i) => `<clipPath id="${id}r${i}"><rect x="${g.x - 400}" y="${r.toFixed(1)}" width="${g.w + 800}" height="${(period * duty).toFixed(1)}"/></clipPath>`).join('') + `</defs>` +
+    `<g clip-path="url(#${id}a)"><use href="#${id}p" class="solid"/></g>` +
+    rows.map((r, i) => `<g clip-path="url(#${id}r${i})"><use href="#${id}p" class="rip"/></g>`).join('');
+  const solid = svg.querySelector('.solid'), rips = [...svg.querySelectorAll('.rip')];
   const fill = o.fill; if (fill) svg.querySelectorAll('use').forEach(u => u.setAttribute('fill', fill));
+  let e0 = -1;                       // entrance start, -1 = already in
+  const ease = u => 1 - Math.pow(1 - Math.max(0, Math.min(1, u)), 3);
   return {
     svg, wlFrac: (wl - (g.y - pad)) / (g.h + pad * 2), aspect: (g.w + pad * 2) / (g.h + pad * 2),
-    tick(t, amp = 1) { // each stripe drifts sideways a little more the deeper it sits: a reflection on moving water
-      for (let i = 0; i < rects.length; i++) {
-        const k = (i + 1) / rects.length, dx = Math.sin(t * 1.25 + i * 0.85) * k * k * 0.022 * g.w * amp + Math.sin(t * 0.6 + i * 2.1) * 0.004 * g.w * amp;
-        rects[i].setAttribute('x', (g.x - 400 + dx).toFixed(1));
+    enter() { e0 = performance.now(); solid.setAttribute('transform', `translate(0 ${(g.h * 0.75).toFixed(1)})`); rips.forEach((u, i) => u.setAttribute('transform', `translate(${((i % 2 ? 1 : -1) * g.w * 1.3).toFixed(1)} 0)`)); },
+    tick(t, amp = 1) {
+      const now = performance.now(), el = e0 < 0 ? 1e9 : now - e0;
+      if (e0 >= 0) { const u = ease((el - 420) / 900); solid.setAttribute('transform', `translate(0 ${((1 - u) * g.h * 0.75).toFixed(1)})`); if (el > 1500) { e0 = -1; solid.removeAttribute('transform'); } }
+      for (let i = 0; i < rips.length; i++) {
+        const k = (i + 1) / rips.length;
+        let dx = (Math.sin(t * 1.25 + i * 0.85) * k * k * 0.03 + Math.sin(t * 0.6 + i * 2.1) * 0.006) * g.w * amp;
+        if (e0 >= 0) dx += (1 - ease((el - i * 70) / 800)) * (i % 2 ? 1 : -1) * g.w * 1.3;
+        rips[i].setAttribute('transform', `translate(${dx.toFixed(1)} 0)`);
       }
     },
   };

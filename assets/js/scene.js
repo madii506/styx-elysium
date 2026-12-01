@@ -1,6 +1,6 @@
 // the engraved night river, drawn live: hatched cliffs, a crescent moon, stars, drifting water lines,
 // and the ferry with its amber lantern shuttling between the banks. Everything is line work, no glow.
-import { RM, PHONE, onFrame } from './core.js?v=2';
+import { RM, PHONE, onFrame } from './core.js?v=3';
 
 const BG = '#222e78', INK = '#f2efe6', AMBER = '#ffb547';
 const FLICK = ['#ffb547', '#ffc25f', '#ffd27e', '#ffad3a', '#ffbe52'];
@@ -38,7 +38,7 @@ export function river(canvas, layoutFn, opt = {}) {
   const ctx = canvas.getContext('2d');
   let W = 0, H = 0, dpr = 1, L = null, layers = [], moonC = null, ferryC = null, maskC = null, rows = [], stars = [], notes = [];
   let t0 = performance.now(), mx = 0.5, my = 0.5, smx = 0.5, scrollOff = 0;
-  let flick = AMBER, flickT = 0, lightW = [], shoot = null, nextShoot = 6;
+  let flick = AMBER, flickT = 0, lightW = [], shoot = null, nextShoot = 6, clouds = [], flock = null, nextFlock = 3.5, glint = null, nextGlint = 2.5, fleet = [], nextBoat = 0, rings = [], nextRing = 1;
   const seed = opt.seed || 5;
 
   function off(w, h) { const c = document.createElement('canvas'); c.width = Math.ceil(w * dpr); c.height = Math.ceil(h * dpr); const x = c.getContext('2d'); x.scale(dpr, dpr); return [c, x]; }
@@ -104,6 +104,14 @@ export function river(canvas, layoutFn, opt = {}) {
       rows.push({ y, segs, w: 0.85 + k * 0.03, a: Math.max(0.25, 0.8 - k * 0.025), v: (3 + k * 0.55) * (opt.flow || 1), ph: rr() * 6.28, span });
       y += gap; k++;
     }
+    // ---- clouds: small banks of engraved strokes that drift across the sky
+    const cr = rng(seed + 77); clouds = [];
+    for (let i = 0; i < (L.clouds || 0); i++) {
+      const w = (110 + cr() * 170) * Math.max(0.7, L.s || 1), rows = [];
+      const n = 3 + Math.floor(cr() * 3);
+      for (let k = 0; k < n; k++) { const lw = w * (0.45 + 0.55 * Math.sin(Math.PI * (k + 0.5) / n)) * (0.8 + cr() * 0.3); rows.push([(w - lw) / 2 + (cr() - 0.5) * 18, k * 5.5, lw]); }
+      clouds.push({ x: cr() * (W + 400), y: WL * (L.cloudMin || 0.1) + cr() * WL * ((L.cloudMax || 0.42) - (L.cloudMin || 0.1)), rows, v: 5 + cr() * 9, a: 0.2 + cr() * 0.18, w });
+    }
     // ---- stars as engraved crosses
     const sr = rng(seed + 5); stars = [];
     const n = L.stars || 0;
@@ -163,6 +171,17 @@ export function river(canvas, layoutFn, opt = {}) {
     }
     // moon
     if (moonC) { c.globalAlpha = 1; const R = L.moon.r; c.drawImage(moonC, L.moon.x - R * 1.5 + (smx - 0.5) * 6, L.moon.y - R * 1.5 + so * 0.45, R * 3, R * 3); }
+    // clouds drift right to left in front of the moon
+    if (clouds.length) {
+      c.strokeStyle = INK; c.lineCap = 'round'; c.lineWidth = 1;
+      for (const cl of clouds) {
+        const x = ((cl.x - t * cl.v) % (W + 400) + W + 400) % (W + 400) - 200 + (smx - 0.5) * 8, y = cl.y + so * 0.4;
+        c.globalAlpha = cl.a; c.beginPath();
+        for (const [dx, dy, lw] of cl.rows) { c.moveTo(x + dx, y + dy); c.lineTo(x + dx + lw, y + dy); }
+        c.stroke();
+      }
+      c.lineCap = 'butt';
+    }
     // cliffs, back to front, each with its own parallax
     c.globalAlpha = 1;
     for (const ly of layers) c.drawImage(ly.c, -ly.pad + (smx - 0.5) * ly.depth * 26, so * (0.32 - ly.depth * 0.18), (W + ly.pad * 2), (WL + 4));
@@ -172,8 +191,37 @@ export function river(canvas, layoutFn, opt = {}) {
       for (const [x0, x1, yy, a, sp] of L.mist) { c.globalAlpha = a; c.lineDashOffset = -t * (sp || 5); c.beginPath(); c.moveTo(x0, yy + so * 0.1); c.lineTo(x1, yy + so * 0.1); c.stroke(); }
       c.setLineDash([]); c.lineCap = 'butt';
     }
+    // now and then a small flock crosses the sky, wings beating
+    if (L.birds && !RM) {
+      if (!flock && t > nextFlock) { const r = Math.random, dir = r() < 0.5 ? 1 : -1, n = 3 + Math.floor(r() * 4); flock = { t0: t, dir, y: WL * (0.16 + r() * 0.3), v: 38 + r() * 30, b: Array.from({ length: n }, (_, i) => ({ dx: -i * (16 + r() * 14), dy: (i % 2 ? 1 : -1) * Math.ceil(i / 2) * (7 + r() * 4), ph: r() * 6, s: 0.8 + r() * 0.5 })) }; }
+      if (flock) {
+        const head = flock.dir > 0 ? -60 + (t - flock.t0) * flock.v : W + 60 - (t - flock.t0) * flock.v;
+        if ((flock.dir > 0 && head > W + 260) || (flock.dir < 0 && head < -260)) { flock = null; nextFlock = t + 14 + Math.random() * 12; }
+        else {
+          c.strokeStyle = INK; c.lineWidth = 1.2; c.globalAlpha = 0.75; c.beginPath();
+          for (const b of flock.b) {
+            const x = head + b.dx * flock.dir, y = flock.y + b.dy + Math.sin(t * 1.3 + b.ph) * 2 + so * 0.45, w = 7 * b.s * Math.max(0.8, L.s || 1), f = Math.sin(t * 8 + b.ph);
+            c.moveTo(x - w, y - 2.2 * b.s * f); c.quadraticCurveTo(x - w * 0.4, y - 3 * b.s, x, y + b.s); c.quadraticCurveTo(x + w * 0.4, y - 3 * b.s, x + w, y - 2.2 * b.s * f);
+          }
+          c.stroke();
+        }
+      }
+    }
     // the waterline
     c.globalAlpha = 0.85; c.lineWidth = 1.2; c.beginPath(); c.moveTo(0, WL); c.lineTo(W, WL); c.stroke();
+    // a glint runs along the waterline every few seconds
+    if (L.glint && !RM) {
+      if (!glint && t > nextGlint) glint = { t0: t, dir: Math.random() < 0.5 ? 1 : -1 };
+      if (glint) {
+        const u = (t - glint.t0) / 2.6;
+        if (u > 1) { glint = null; nextGlint = t + 6 + Math.random() * 6; }
+        else {
+          const gx = glint.dir > 0 ? -120 + u * (W + 240) : W + 120 - u * (W + 240), len = 90 * Math.max(0.7, L.s || 1);
+          c.globalAlpha = Math.sin(u * Math.PI); c.strokeStyle = INK; c.lineWidth = 2.4; c.beginPath(); c.moveTo(gx - len / 2, WL); c.lineTo(gx + len / 2, WL); c.stroke();
+          c.lineWidth = 1.2; c.setLineDash([3, 6]); c.beginPath(); c.moveTo(gx - len * 1.6 * glint.dir, WL); c.lineTo(gx - len / 2 * glint.dir, WL); c.stroke(); c.setLineDash([]);
+        }
+      }
+    }
     // water lines drift with the current and bob a little
     c.lineCap = 'round';
     for (const r of rows) {
@@ -187,11 +235,67 @@ export function river(canvas, layoutFn, opt = {}) {
     }
     c.lineCap = 'butt';
     if (maskC) { c.globalAlpha = 1; c.imageSmoothingEnabled = true; c.drawImage(maskC, 0, 0, W, H); }
+    // rings where something breaks the surface
+    if (L.rings && !RM) {
+      if (t > nextRing) { const r = Math.random, d = 0.15 + r() * 0.85; rings.push({ x: r() * W, y: WL + 8 + d * (H - WL - 20), t0: t, k: 0.4 + d * 0.9 }); nextRing = t + 0.9 + r() * 1.8; }
+      c.strokeStyle = INK; c.lineWidth = 1;
+      rings = rings.filter(r => t - r.t0 < 2.4);
+      for (const r of rings) {
+        const u = (t - r.t0) / 2.4;
+        for (let j = 0; j < 2; j++) { const v = u - j * 0.22; if (v <= 0) continue; c.globalAlpha = (1 - v) * 0.55; c.beginPath(); c.ellipse(r.x, r.y, 4 + v * 26 * r.k, (4 + v * 26 * r.k) * 0.22, 0, 0, 6.283); c.stroke(); }
+      }
+    }
+    // small boats going by: far ones on the horizon, nearer ones lower and quicker
+    if (L.fleet && !RM) drawFleet(c, t);
     // the ferry
     if (ferryC) drawFerry(c, t);
     c.globalAlpha = 1;
   }
 
+  function boat(c, b, x, y, t) {
+    const k = b.k, d = b.dir;
+    c.save(); c.translate(x, y + Math.sin(t * 1.4 + b.ph) * 1.2 * k * 4); c.rotate(Math.sin(t * 1.1 + b.ph) * 0.02); c.scale(d, 1);
+    // clear the water behind the hull and its reflection
+    c.fillStyle = BG; c.globalAlpha = 1;
+    c.beginPath(); c.moveTo(-34 * k, -3 * k); c.lineTo(36 * k, -5 * k); c.quadraticCurveTo(28 * k, 8 * k, 0, 8 * k); c.quadraticCurveTo(-26 * k, 8 * k, -34 * k, -3 * k); c.fill();
+    c.fillRect(-30 * k, 8 * k, 60 * k, 10 * k);
+    c.strokeStyle = INK; c.lineWidth = Math.max(0.8, 1.3 * k * 2.2); c.lineJoin = 'round';
+    c.beginPath(); c.moveTo(-34 * k, -3 * k); c.lineTo(36 * k, -5 * k); c.quadraticCurveTo(28 * k, 8 * k, 0, 8 * k); c.quadraticCurveTo(-26 * k, 8 * k, -34 * k, -3 * k); c.stroke();
+    c.lineWidth = Math.max(0.6, k * 1.6); c.globalAlpha = 0.7; c.beginPath(); c.moveTo(-26 * k, 1 * k); c.quadraticCurveTo(0, 5 * k, 28 * k, 0); c.stroke(); c.globalAlpha = 1;
+    if (b.kind === 'sail') {
+      c.lineWidth = Math.max(0.8, k * 2.2); c.beginPath(); c.moveTo(2 * k, -4 * k); c.lineTo(2 * k, -62 * k); c.stroke();
+      const sail = () => { c.beginPath(); c.moveTo(5 * k, -60 * k); c.lineTo(5 * k, -9 * k); c.lineTo(34 * k, -11 * k); c.closePath(); };
+      sail(); c.fillStyle = BG; c.fill(); c.lineWidth = Math.max(0.8, k * 1.8); c.stroke();
+      c.save(); sail(); c.clip(); c.globalAlpha = 0.55; c.lineWidth = Math.max(0.5, k * 1.2); c.beginPath(); for (let i = -60; i < 0; i += 7) { c.moveTo(0, i * k); c.lineTo(40 * k, (i + 14) * k); } c.stroke(); c.restore();
+      c.globalAlpha = 1; c.beginPath(); c.moveTo(2 * k, -62 * k); c.lineTo(-10 * k, -58 * k + Math.sin(t * 6 + b.ph) * 2 * k); c.lineTo(2 * k, -55 * k); c.stroke();
+    } else {
+      // a punt: a standing figure and a pole
+      c.lineWidth = Math.max(0.8, k * 2); c.beginPath(); c.moveTo(14 * k, -4 * k); c.lineTo(14 * k, -26 * k); c.moveTo(14 * k, -20 * k); c.lineTo(6 * k, -12 * k); c.moveTo(-6 * k, 10 * k); c.lineTo(22 * k, -40 * k); c.stroke();
+      c.beginPath(); c.arc(14 * k, -30 * k, 4 * k, 0, 6.283); c.stroke();
+    }
+    // reflection and wake
+    c.globalAlpha = 0.45; c.lineWidth = 1; c.beginPath();
+    for (let i = 0; i < 3; i++) { const yy = (12 + i * 4) * k, w = (26 - i * 6) * k; c.moveTo(-w + Math.sin(t * 2 + i) * 2 * k, yy); c.lineTo(w + Math.sin(t * 2 + i) * 2 * k, yy); }
+    c.moveTo(-36 * k, 2 * k); c.lineTo(-60 * k, 0); c.moveTo(-34 * k, 6 * k); c.lineTo(-54 * k, 9 * k);
+    c.stroke(); c.restore(); c.globalAlpha = 1;
+  }
+  function drawFleet(c, t) {
+    const F = L.fleet, WL = L.WL;
+    if (!fleet.length && !drawFleet.filled) {   // the river is already busy when you arrive
+      drawFleet.filled = true;
+      for (let i = 0; i < (F.start || 3); i++) { const r = Math.random, far = i % 2 === 0, dir = r() < 0.5 ? 1 : -1, depth = far ? r() * 0.22 : 0.3 + r() * 0.45, k = (far ? 0.24 + depth * 0.5 : 0.38 + depth * 0.36) * (L.s || 1), v = (far ? 7 + r() * 6 : 14 + r() * 12) * (L.s || 1), x = W * (0.12 + 0.76 * ((i + r() * 0.6) / (F.start || 3))); fleet.push({ kind: r() < 0.62 ? 'sail' : 'punt', dir, k, y: WL + 6 + depth * (H - WL) * 0.78, v, x0: x - dir * v * t, t0: t, ph: r() * 6 }); }
+      fleet.sort((a, b) => a.y - b.y); nextBoat = t + 4;
+    }
+    if (t > nextBoat && fleet.length < (F.max || 4)) {
+      const r = Math.random, far = r() < 0.55, dir = r() < 0.5 ? 1 : -1, depth = far ? r() * 0.22 : 0.3 + r() * 0.45;
+      const k = far ? 0.24 + depth * 0.5 : 0.38 + depth * 0.36, y = WL + 6 + depth * (H - WL) * 0.78;
+      fleet.push({ kind: r() < 0.62 ? 'sail' : 'punt', dir, k: k * (L.s || 1), y, v: (far ? 7 + r() * 6 : 14 + r() * 12) * (L.s || 1), x0: dir > 0 ? -90 : W + 90, t0: t, ph: r() * 6 });
+      fleet.sort((a, b) => a.y - b.y);
+      nextBoat = t + (F.every || 5) * (0.6 + Math.random() * 0.8);
+    }
+    fleet = fleet.filter(b => { const x = b.x0 + b.dir * b.v * (t - b.t0); return x > -120 && x < W + 120; });
+    for (const b of fleet) boat(c, b, b.x0 + b.dir * b.v * (t - b.t0), b.y, t);
+  }
   function drawFerry(c, t) {
     const F = L.ferry, f = ferryC, T = F.T || 36;
     // shuttle between the banks: slow at each end, a turn in the middle of the pause

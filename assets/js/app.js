@@ -1,8 +1,8 @@
 // the app: EIP-6963 wallets, the Elysium network, pay links (make and pay), payroll checks, receipts
-import { $, $$, RM, PHONE, CHAIN, VAULT, TOKENS, api, boot, liveStatus, fmt, fmtInt, short, esc, isAddr, toUnits, fromUnits, payLink, readPayLink, copy, txUrl, addrUrl } from './core.js?v=2';
-import { river } from './scene.js?v=2';
-import { navbar } from './navbar.js?v=3';
-import { W, onWallet, openPicker, disconnect, reconnect, onElysium, toElysium, balances, sendToken, waitTx, errMsg, toast, listWallets, ADD_PARAMS } from './wallet.js?v=2';
+import { $, $$, RM, PHONE, CHAIN, VAULT, TOKENS, api, boot, liveStatus, fmt, fmtInt, short, esc, isAddr, toUnits, fromUnits, payLink, readPayLink, copy, txUrl, addrUrl } from './core.js?v=3';
+import { river } from './scene.js?v=3';
+import { navbar } from './navbar.js?v=4';
+import { W, onWallet, openPicker, disconnect, reconnect, onElysium, toElysium, balances, sendToken, waitTx, errMsg, toast, listWallets, ADD_PARAMS } from './wallet.js?v=3';
 
 boot(); navbar(); reconnect();
 const say = m => { $('#say').textContent = m; };

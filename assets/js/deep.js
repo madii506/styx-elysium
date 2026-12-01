@@ -1,6 +1,6 @@
 // the scroll layer: the pinned dive, velocity marquees, the horizontal track, the shared pool, rising notes,
 // magnetic buttons and hash scrambles. Positions are measured once (and on resize), never inside a frame.
-import { $, $$, RM, PHONE, onFrame, onMeasure, docTop } from './core.js?v=2';
+import { $, $$, RM, PHONE, onFrame, onMeasure, docTop } from './core.js?v=3';
 
 const cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const sm = (a, b, x) => { const t = cl((x - a) / (b - a)); return t * t * (3 - 2 * t); };
