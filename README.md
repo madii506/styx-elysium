@@ -1,9 +1,11 @@
 # STYX site
 
+Live: https://styx-elysium.vercel.app · repo: github.com/madii506/styx-elysium (pushes to main auto-deploy)
+
 Private payments on Elysium. Static HTML/CSS/ES modules, three read-only Vercel functions, no build step, no dependencies.
 
 ## Pages
-- `/` home: a wordless 9.6 s intro (once per visit; `?intro` replays it, `?nointro` skips it, a click skips it), then the engraved river hero (live canvas: drifting water, ferry with a flickering lantern, sinking notes, stars, shooting star), and the waterline wordmark rippling. Below it:
+- `/` home: the hero is a gate. **Enter** or **Connect wallet** (connecting also enters); scrolling is locked until then. A wheel or swipe enters too. Deep links (`/#…`), `?enter` and a second visit in the same session go straight in. Then the engraved river hero (live canvas: drifting water, ferry with a flickering lantern, sinking notes, stars, shooting star), and the waterline wordmark rippling. Below it:
   - live strip
   - the pinned dive (the sentence sinks through the waterline into stripes, then hashes)
   - 01 what the chain sees
@@ -34,6 +36,18 @@ Private payments on Elysium. Static HTML/CSS/ES modules, three read-only Vercel 
 - `/docs`: 14 sections with a sticky contents list, copy buttons and the live block number.
 - `404`: the ferry adrift.
 - `<title>` is `STYX` on every page. The favicon is a transparent SVG that switches between indigo and warm white with light/dark mode, with transparent PNG fallbacks.
+
+## v2 (structure)
+- Six chapters with openers: The idea, How it works, Use it, The river, The coin, Reference. A chapter rail on the right (desktop) jumps between them.
+- New: 02 "What the chain knows" reads any address (or your connected wallet) through `/api/peek`. The river shows notes ever written, vault transactions in the last 24 h, and the last one.
+- Navbar on every page:
+  - brand and live block
+  - Product / Learn / Coin / Docs menus with icons, and River
+  - a search and command palette (Ctrl K or /)
+  - X (when `STYX_X` is set), the wallet chip with its menu, and Open app
+  - a scroll progress line
+  - grouped menu on phones
+- One shared frame loop, positions measured on resize instead of every frame, canvases capped at 1.5x, and no custom cursor.
 
 ## Honest state
 - The private engine (shield, cross and ashore through the Gloam vault, with browser proofs and our relay) is **not built**. The app says on every screen that payments settle as normal public Elysium transfers.
@@ -69,5 +83,5 @@ Private payments on Elysium. Static HTML/CSS/ES modules, three read-only Vercel 
 
 QA (`dev/tour.cjs`) checks every page at 1440 and 390 for console errors, element overflow and broken images, and clicks every button. It passes clean.
 
-## Deploy (not done; waiting for the go-ahead)
-New GitHub repo → upload root, `api/`, `assets/*` → import in Vercel. No build command; output is the repo root.
+## Deploy
+Deployed 2026-12-01 from commit b554072: GitHub web upload (root, api, assets/css, js, fonts, img), imported in Vercel with no build step. Every GitHub file was checked by sha1 against the local copy, and the live pages by length.

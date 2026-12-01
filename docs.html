@@ -12,10 +12,10 @@
 <meta property="og:title" content="STYX">
 <meta property="og:image" content="/assets/img/og.jpg">
 <link rel="preload" href="/assets/fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/css/styx.css?v=2">
-<link rel="stylesheet" href="/assets/css/docs.css?v=1">
+<link rel="stylesheet" href="/assets/css/styx.css?v=3">
+<link rel="stylesheet" href="/assets/css/docs.css?v=2">
 <script src="/assets/js/lenis.min.js" defer></script>
-<script type="module" src="/assets/js/docs.js?v=1"></script>
+<script type="module" src="/assets/js/docs.js?v=2"></script>
 </head>
 <body class="docs">
 <header class="nav">
@@ -134,9 +134,10 @@
       </section>
 
       <section id="api"><span class="dk">11</span><h2>The STYX API</h2>
-        <p>The site reads the chain through three small read-only endpoints, so your browser only ever talks to this site. Anyone can call them.</p>
+        <p>The site reads the chain through four small read-only endpoints, so your browser only ever talks to this site. Anyone can call them.</p>
         <pre class="code"><button class="cp" type="button">Copy</button><code>GET /api/status   → { chainId, block, gasGwei, vault: { address, notes, hype, usdc }, t }
-GET /api/feed     → { head, from, txCount, items: [{ tx, block, events, time }], t }
+GET /api/feed     → { head, from, fromTime, headTime, txCount, count24h, items: [{ tx, block, events, time }], t }
+GET /api/peek?a=0x… → { address, block, hype, usdc, sent, contract }
 GET /api/config   → { ca, x, trade, ferry, engine }</code></pre>
         <p><code>/api/feed</code> reads every log the vault emitted in the last three million blocks (about three and a half days at 100 ms), groups the logs by transaction and returns the newest eight with their block times. If that stretch is quiet it reads back to the vault's first block. An empty list means nothing touched the vault, not that something broke.</p>
       </section>
@@ -147,6 +148,7 @@ GET /api/config   → { ca, x, trade, ferry, engine }</code></pre>
           <li>A strict content security policy: pages load scripts, styles and fonts only from this site, and connect only to this site.</li>
           <li>Your wallet talks to Elysium through its own connection. STYX never sees your keys.</li>
           <li>Pay links, payroll lists and receipts are handled in your browser.</li>
+          <li>An address you read on the home page goes to <code>/api/peek</code>, which asks Elysium and answers. Nothing is stored or logged by STYX.</li>
         </ul>
       </section>
 

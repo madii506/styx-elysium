@@ -15,20 +15,21 @@
 <meta property="og:image" content="/assets/img/og.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="/assets/fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/css/styx.css?v=2">
+<link rel="stylesheet" href="/assets/css/styx.css?v=3">
 <script src="/assets/js/lenis.min.js" defer></script>
 <script src="/assets/js/qrcode.min.js" defer></script>
-<script type="module" src="/assets/js/home.js?v=2"></script>
+<script type="module" src="/assets/js/home.js?v=4"></script>
 </head>
-<body>
+<body class="gated">
 
 <header class="nav">
   <a class="nav-mark" href="/" aria-label="STYX home"></a>
-  <nav class="nav-links" aria-label="Sections">
-    <a href="#how">How it works</a>
-    <a href="#links">Pay links</a>
-    <a href="#river">The river</a>
-    <a href="#ferry">The ferry</a>
+  <nav class="nav-links" aria-label="Chapters">
+    <a href="#idea">The idea</a>
+    <a href="#works">How it works</a>
+    <a href="#use">Use it</a>
+    <a href="#the-river">The river</a>
+    <a href="#coin">The coin</a>
     <a href="/docs">Docs</a>
   </nav>
   <div class="nav-end">
@@ -37,7 +38,7 @@
   </div>
 </header>
 <div class="sheet" aria-label="Menu">
-  <a href="#how">How it works</a><a href="#links">Pay links</a><a href="#river">The river</a><a href="#ferry">The ferry</a><a href="/docs">Docs</a><a href="/app">Open app</a>
+  <a href="#idea">The idea</a><a href="#works">How it works</a><a href="#use">Use it</a><a href="#the-river">The river</a><a href="#coin">The coin</a><a href="/docs">Docs</a><a href="/app">Open app</a>
 </div>
 
 <main>
@@ -48,11 +49,16 @@
   <div class="hero-copy" id="hero-copy">
     <h1 class="in-a" style="animation-delay:.45s">Private payments on Elysium.</h1>
     <p class="in-a" style="animation-delay:.6s">Send HYPE and USDC with no sender, no recipient and no amount on the chain.</p>
-    <div class="hero-cta in-a" style="animation-delay:.75s">
+    <div class="gate-cta in-a" style="animation-delay:.75s">
+      <button class="btn" type="button" id="g-enter">Enter <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8h11M9 4l4 4-4 4"/></svg></button>
+      <button class="btn btn-ghost" type="button" id="g-connect"><span class="dot"></span>Connect wallet</button>
+    </div>
+    <div class="hero-cta">
       <a class="btn" href="/app">Open app <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8h11M9 4l4 4-4 4"/></svg></a>
       <a class="btn btn-ghost" href="#how">How a payment crosses</a>
     </div>
   </div>
+  <a class="hero-down" href="#idea" aria-label="Scroll to the first chapter"><i></i></a>
 </section>
 
 <!-- ================= live strip ================= -->
@@ -60,6 +66,16 @@
   <div class="wrap" id="live-in">
     <div class="quiet"><span class="chip"><span class="dot blink"></span>Reading Elysium</span><span class="mono" style="color:var(--ink3);font-size:12.5px">rpc.elysium.kinetiq.xyz</span></div>
   </div>
+</section>
+
+<!-- ================= chapter I: the idea ================= -->
+<section class="chap c1" id="idea" data-chapter="The idea" data-vis>
+  <div class="chap-in">
+    <span class="chap-n">I</span>
+    <h2 class="chap-t split"><span class="wl">The idea</span></h2>
+    <p class="chap-l">A payment should not be a postcard.</p>
+  </div>
+  <i class="chap-line" aria-hidden="true"></i>
 </section>
 
 <!-- ================= the dive: a pinned scroll that sinks a sentence through the waterline ================= -->
@@ -120,12 +136,54 @@
   </div>
 </section>
 
+<!-- ================= 02 what the chain knows ================= -->
+<section class="band b2" id="peek">
+  <div class="wrap">
+    <div class="head">
+      <div>
+        <div class="eyebrow"><b>02</b> What the chain knows</div>
+        <h2 class="split">Your address is a public <span class="wl">diary</span>.</h2>
+      </div>
+      <p class="lead rv">Paste any Elysium address, or connect your wallet, and read what everyone else already can. Read live from the chain.</p>
+    </div>
+    <div class="peek">
+      <form class="peek-f rv" id="pk-form" autocomplete="off" novalidate>
+        <label class="field"><span>Address</span><input class="inp mono" id="pk-in" placeholder="0x… any Elysium address" spellcheck="false" maxlength="42"></label>
+        <div class="peek-b"><button class="btn" type="submit" id="pk-go">Read it</button><button class="btn btn-ghost" type="button" id="pk-me">Use my wallet</button></div>
+        <p class="note" id="pk-note">Nothing is stored. The address goes to this site's API, which asks Elysium and answers.</p>
+      </form>
+      <div class="postcard rv" style="--d:1" id="pk-card" data-state="empty">
+        <div class="pc-top"><span class="out-k">Postcard</span><span class="pc-stamp" id="pk-stamp"><b>ELYSIUM</b><i id="pk-block">99901</i></span></div>
+        <div class="pc-addr mono" id="pk-addr">0x…</div>
+        <dl class="pc-rows">
+          <div><dt>HYPE</dt><dd class="mono" id="pk-hype">—</dd></div>
+          <div><dt>USDC</dt><dd class="mono" id="pk-usdc">—</dd></div>
+          <div><dt>Transactions sent</dt><dd class="mono" id="pk-nonce">—</dd></div>
+          <div><dt>Kind</dt><dd id="pk-kind">—</dd></div>
+        </dl>
+        <p class="pc-verdict" id="pk-verdict">Look up an address and this card fills with what anyone can read about it.</p>
+        <a class="link mono small" id="pk-link" href="#" target="_blank" rel="noopener" hidden>Open it on the explorer</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= chapter II: how it works ================= -->
+<section class="chap c2" id="works" data-chapter="How it works" data-vis>
+  <div class="chap-in">
+    <span class="chap-n">II</span>
+    <h2 class="chap-t split"><span class="wl">How it works</span></h2>
+    <p class="chap-l">Four strokes, two hashes and a proof.</p>
+  </div>
+  <i class="chap-line" aria-hidden="true"></i>
+</section>
+
 <!-- ================= 02 how a payment crosses ================= -->
 <section class="band b3" id="how">
   <div class="wrap">
     <div class="head">
       <div>
-        <div class="eyebrow"><b>02</b> How a payment crosses</div>
+        <div class="eyebrow"><b>03</b> How a payment crosses</div>
         <h2 class="split">Four strokes of the <span class="wl">pole</span>.</h2>
       </div>
       <p class="lead rv">STYX runs on Gloam's shielded vault, a pool where HYPE and USDC become sealed notes, and notes change hands without showing whose they are.</p>
@@ -162,14 +220,71 @@
   </div>
 </section>
 
+<!-- ================= 07 above and below ================= -->
+<section class="band b4" id="waterline">
+  <div class="wrap">
+    <div class="head">
+      <div>
+        <div class="eyebrow"><b>04</b> Above and below</div>
+        <h2 class="split">What stays <span class="wl">below</span>, and what doesn't.</h2>
+      </div>
+      <p class="lead rv">Privacy you can't measure is only a promise. This is the measure, including the parts that are still above water.</p>
+    </div>
+    <div class="ab rv">
+      <div class="ab-row"><span>What</span><span>On the chain</span><span>Who can see it</span></div>
+      <div class="ab-row"><b>Who paid whom</b><div><span class="lvl dn"><i></i>Below</span></div><p>You and the person you paid.</p></div>
+      <div class="ab-row"><b>How much</b><div><span class="lvl dn"><i></i>Below</span></div><p>You and the person you paid.</p></div>
+      <div class="ab-row"><b>Shielding in</b><div><span class="lvl up"><i></i>Above</span></div><p>Everyone sees the address and the amount that entered the vault.</p></div>
+      <div class="ab-row"><b>Going ashore</b><div><span class="lvl up"><i></i>Above</span></div><p>Everyone sees the address and the amount that left the vault.</p></div>
+      <div class="ab-row"><b>Timing</b><div><span class="lvl up"><i></i>Above</span></div><p>Block times are public. Shield and pay in the same minute and the two can be linked. Wait, and let the river mix.</p></div>
+      <div class="ab-row"><b>Your IP</b><div><span class="lvl am"><i></i>Off chain</span></div><p>The relay that sends your proof can see it. Use a VPN or Tor if that matters to you.</p></div>
+      <div class="ab-row"><b>Deposit size</b><div><span class="lvl up"><i></i>Capped</span></div><p>The vault takes at most 12 HYPE or 500 USDC per deposit.</p></div>
+      <div class="ab-row"><b>Our code</b><div><span class="lvl am"><i></i>Unaudited</span></div><p>STYX's own code has not been audited. Move amounts you can afford to lose.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 08 why not just ================= -->
+<section class="band b5" id="whynot">
+  <div class="wrap">
+    <div class="head">
+      <div>
+        <div class="eyebrow"><b>05</b> Why not just…</div>
+        <h2 class="split">Every shortcut leaves a <span class="wl">trail</span>.</h2>
+      </div>
+      <p class="lead rv">The usual tricks move the money somewhere new. They don't cut the line back to you, and the chain keeps that line forever.</p>
+    </div>
+    <div class="wn">
+      <article class="wn-c rv" data-vis><svg class="wn-g" viewBox="0 0 300 150" aria-hidden="true"><circle cx="40" cy="75" r="14"/><circle cx="150" cy="75" r="14"/><circle cx="260" cy="75" r="14"/><path class="tr" d="M54 75h82M164 75h82"/><text x="40" y="118">you</text><text x="150" y="118">fresh wallet</text><text x="260" y="118">them</text></svg>
+        <h3>A fresh wallet</h3><p>It needs gas, and the gas has to come from somewhere. The first transfer that funds it is the line back to you.</p></article>
+      <article class="wn-c rv" style="--d:1" data-vis><svg class="wn-g" viewBox="0 0 300 150" aria-hidden="true"><circle cx="40" cy="75" r="14"/><rect x="128" y="53" width="44" height="44" rx="6"/><circle cx="260" cy="75" r="14"/><path class="tr" d="M54 75h74M172 75h74"/><text x="40" y="118">you</text><text x="150" y="118">exchange</text><text x="260" y="118">them</text></svg>
+        <h3>An exchange hop</h3><p>The chain loses the line for a moment. The exchange keeps it, next to your passport, for as long as it likes.</p></article>
+      <article class="wn-c rv" style="--d:2" data-vis><svg class="wn-g" viewBox="0 0 300 150" aria-hidden="true"><circle cx="40" cy="75" r="14"/><path d="M128 60q22-26 44 0M128 90q22 26 44 0" fill="none"/><circle cx="260" cy="75" r="14"/><path class="tr" d="M54 75h74M172 75h74"/><text x="40" y="118">you</text><text x="150" y="118">bridge</text><text x="260" y="118">them</text></svg>
+        <h3>A bridge round trip</h3><p>The same amount leaves one chain and lands on another a minute later. Matching the two is a query, not detective work.</p></article>
+      <article class="wn-c wn-s rv" style="--d:3" data-vis><svg class="wn-g" viewBox="0 0 300 150" aria-hidden="true"><circle cx="40" cy="58" r="14"/><circle cx="260" cy="58" r="14"/><path class="tr" d="M54 58h50"/><path class="tr2" d="M196 58h50"/><path class="wlx" d="M0 86h300"/><g class="pool"></g><text x="40" y="34">you</text><text x="260" y="34">them</text><text x="150" y="140">the vault</text></svg>
+        <h3>STYX</h3><p>Your money joins a pool everyone shares. What comes out is sealed to a new key, and nothing on the chain says which note it came from.</p></article>
+    </div>
+  </div>
+</section>
+
 <div class="marq" aria-hidden="true"><div class="mq-row" data-dir="1"><span class="wl">No sender</span><i></i><span class="wl">No recipient</span><i></i><span class="wl">No amount</span><i></i></div><div class="mq-row mq-sm" data-dir="-1"><span>HYPE</span><i></i><span>USDC</span><i></i><span>Elysium</span><i></i><span>Gloam vault</span><i></i><span>100 ms blocks</span><i></i><span>chain 99901</span><i></i></div></div>
+
+<!-- ================= chapter III: use it ================= -->
+<section class="chap c3" id="use" data-chapter="Use it" data-vis>
+  <div class="chap-in">
+    <span class="chap-n">III</span>
+    <h2 class="chap-t split"><span class="wl">Use it</span></h2>
+    <p class="chap-l">Links, lists and receipts that work today.</p>
+  </div>
+  <i class="chap-line" aria-hidden="true"></i>
+</section>
 
 <!-- ================= 03 pay links ================= -->
 <section class="band b4" id="links">
   <div class="wrap">
     <div class="head">
       <div>
-        <div class="eyebrow"><b>03</b> Pay links</div>
+        <div class="eyebrow"><b>06</b> Pay links</div>
         <h2 class="split">Ask to be paid with a <span class="wl">link</span>.</h2>
       </div>
       <p class="lead rv">The request rides in the part of the link after the #, which browsers never send to any server. Not even ours.</p>
@@ -199,7 +314,7 @@
 <section class="band b5" id="payroll">
   <div class="wrap split2">
     <div>
-      <div class="eyebrow"><b>04</b> Payroll</div>
+      <div class="eyebrow"><b>07</b> Payroll</div>
       <h2 class="split">Pay the team. <span class="wl">Publish</span> nothing.</h2>
       <ul class="ticks rv">
         <li>Paste a list of addresses and amounts. The app checks every row before anything is signed.</li>
@@ -223,7 +338,7 @@
 <section class="band b6 htrack" id="uses">
   <div class="ht-pin">
     <div class="ht-head wrap">
-      <div class="eyebrow"><b>05</b> Made for</div>
+      <div class="eyebrow"><b>08</b> Made for</div>
       <h2 class="split">Money that is nobody else's <span class="wl">business</span>.</h2>
     </div>
     <div class="ht-rail" id="ht-rail">
@@ -251,15 +366,31 @@
   </div>
 </section>
 
+<!-- ================= chapter IV: the river ================= -->
+<section class="chap c4" id="the-river" data-chapter="The river" data-vis>
+  <div class="chap-in">
+    <span class="chap-n">IV</span>
+    <h2 class="chap-t split"><span class="wl">The river</span></h2>
+    <p class="chap-l">The vault, read live from Elysium.</p>
+  </div>
+  <i class="chap-line" aria-hidden="true"></i>
+</section>
+
 <!-- ================= 06 the river ================= -->
 <section class="band b7" id="river">
   <div class="wrap">
     <div class="head">
       <div>
-        <div class="eyebrow"><b>06</b> The river</div>
+        <div class="eyebrow"><b>09</b> The river</div>
         <h2 class="split">Every crossing, exactly as the chain <span class="wl">sees</span> it.</h2>
       </div>
       <p class="lead rv">Live from the Gloam vault on Elysium. Notes go in and come out as hashes, and nothing else.</p>
+    </div>
+    <div class="crowd rv" id="crowd" hidden>
+      <div class="cw-c"><small>Notes ever written</small><b id="cr-notes"></b></div>
+      <div class="cw-c"><small>Vault transactions, last 24 h</small><b id="cr-24"></b></div>
+      <div class="cw-c"><small>Last one</small><b id="cr-last"></b></div>
+      <p class="cw-p">More notes, more cover. Shield when the river is busy, then wait before you pay.</p>
     </div>
     <div class="feed rv" id="feed">
       <div class="feed-top"><span class="chip" id="feed-chip"><span class="dot blink"></span>Reading the vault</span><a class="mono link" id="feed-vault" href="#" target="_blank" rel="noopener">0x89d3…2164</a></div>
@@ -269,58 +400,21 @@
   </div>
 </section>
 
-<!-- ================= 07 above and below ================= -->
-<section class="band b8" id="waterline">
-  <div class="wrap">
-    <div class="head">
-      <div>
-        <div class="eyebrow"><b>07</b> Above and below</div>
-        <h2 class="split">What stays <span class="wl">below</span>, and what doesn't.</h2>
-      </div>
-      <p class="lead rv">Privacy you can't measure is only a promise. This is the measure, including the parts that are still above water.</p>
-    </div>
-    <div class="ab rv">
-      <div class="ab-row"><span>What</span><span>On the chain</span><span>Who can see it</span></div>
-      <div class="ab-row"><b>Who paid whom</b><div><span class="lvl dn"><i></i>Below</span></div><p>You and the person you paid.</p></div>
-      <div class="ab-row"><b>How much</b><div><span class="lvl dn"><i></i>Below</span></div><p>You and the person you paid.</p></div>
-      <div class="ab-row"><b>Shielding in</b><div><span class="lvl up"><i></i>Above</span></div><p>Everyone sees the address and the amount that entered the vault.</p></div>
-      <div class="ab-row"><b>Going ashore</b><div><span class="lvl up"><i></i>Above</span></div><p>Everyone sees the address and the amount that left the vault.</p></div>
-      <div class="ab-row"><b>Timing</b><div><span class="lvl up"><i></i>Above</span></div><p>Block times are public. Shield and pay in the same minute and the two can be linked. Wait, and let the river mix.</p></div>
-      <div class="ab-row"><b>Your IP</b><div><span class="lvl am"><i></i>Off chain</span></div><p>The relay that sends your proof can see it. Use a VPN or Tor if that matters to you.</p></div>
-      <div class="ab-row"><b>Deposit size</b><div><span class="lvl up"><i></i>Capped</span></div><p>The vault takes at most 12 HYPE or 500 USDC per deposit.</p></div>
-      <div class="ab-row"><b>Our code</b><div><span class="lvl am"><i></i>Unaudited</span></div><p>STYX's own code has not been audited. Move amounts you can afford to lose.</p></div>
-    </div>
+<!-- ================= chapter V: the coin ================= -->
+<section class="chap c3" id="coin" data-chapter="The coin" data-vis>
+  <div class="chap-in">
+    <span class="chap-n">V</span>
+    <h2 class="chap-t split"><span class="wl">The coin</span></h2>
+    <p class="chap-l">$STYX and the hourly ferry.</p>
   </div>
-</section>
-
-<!-- ================= 08 why not just ================= -->
-<section class="band b7" id="whynot">
-  <div class="wrap">
-    <div class="head">
-      <div>
-        <div class="eyebrow"><b>08</b> Why not just…</div>
-        <h2 class="split">Every shortcut leaves a <span class="wl">trail</span>.</h2>
-      </div>
-      <p class="lead rv">The usual tricks move the money somewhere new. They don't cut the line back to you, and the chain keeps that line forever.</p>
-    </div>
-    <div class="wn">
-      <article class="wn-c rv" data-vis><svg class="wn-g" viewBox="0 0 300 150" aria-hidden="true"><circle cx="40" cy="75" r="14"/><circle cx="150" cy="75" r="14"/><circle cx="260" cy="75" r="14"/><path class="tr" d="M54 75h82M164 75h82"/><text x="40" y="118">you</text><text x="150" y="118">fresh wallet</text><text x="260" y="118">them</text></svg>
-        <h3>A fresh wallet</h3><p>It needs gas, and the gas has to come from somewhere. The first transfer that funds it is the line back to you.</p></article>
-      <article class="wn-c rv" style="--d:1" data-vis><svg class="wn-g" viewBox="0 0 300 150" aria-hidden="true"><circle cx="40" cy="75" r="14"/><rect x="128" y="53" width="44" height="44" rx="6"/><circle cx="260" cy="75" r="14"/><path class="tr" d="M54 75h74M172 75h74"/><text x="40" y="118">you</text><text x="150" y="118">exchange</text><text x="260" y="118">them</text></svg>
-        <h3>An exchange hop</h3><p>The chain loses the line for a moment. The exchange keeps it, next to your passport, for as long as it likes.</p></article>
-      <article class="wn-c rv" style="--d:2" data-vis><svg class="wn-g" viewBox="0 0 300 150" aria-hidden="true"><circle cx="40" cy="75" r="14"/><path d="M128 60q22-26 44 0M128 90q22 26 44 0" fill="none"/><circle cx="260" cy="75" r="14"/><path class="tr" d="M54 75h74M172 75h74"/><text x="40" y="118">you</text><text x="150" y="118">bridge</text><text x="260" y="118">them</text></svg>
-        <h3>A bridge round trip</h3><p>The same amount leaves one chain and lands on another a minute later. Matching the two is a query, not detective work.</p></article>
-      <article class="wn-c wn-s rv" style="--d:3" data-vis><svg class="wn-g" viewBox="0 0 300 150" aria-hidden="true"><circle cx="40" cy="58" r="14"/><circle cx="260" cy="58" r="14"/><path class="tr" d="M54 58h50"/><path class="tr2" d="M196 58h50"/><path class="wlx" d="M0 86h300"/><g class="pool"></g><text x="40" y="34">you</text><text x="260" y="34">them</text><text x="150" y="140">the vault</text></svg>
-        <h3>STYX</h3><p>Your money joins a pool everyone shares. What comes out is sealed to a new key, and nothing on the chain says which note it came from.</p></article>
-    </div>
-  </div>
+  <i class="chap-line" aria-hidden="true"></i>
 </section>
 
 <!-- ================= 09 the ferry ================= -->
 <section class="band b6" id="ferry">
   <div class="wrap ferry">
     <div>
-      <div class="eyebrow"><b>09</b> The ferry</div>
+      <div class="eyebrow"><b>10</b> The ferry</div>
       <h2 class="split">Hold $STYX. The ferry <span class="wl">crosses</span> every hour.</h2>
       <div class="route rv">
         <div class="am"><b>Trading fees</b><span>$STYX launches on Montra, and the pool's fee is routed to the ferry.</span></div>
@@ -341,7 +435,7 @@
   <div class="wrap">
     <div class="head">
       <div>
-        <div class="eyebrow"><b>10</b> Built on</div>
+        <div class="eyebrow"><b>11</b> Built on</div>
         <h2 class="split">Built on rails that already <span class="wl">run</span>.</h2>
       </div>
       <p class="lead rv">STYX adds the app, the links and the relay. The chain and the vault underneath are public, and anyone can check them.</p>
@@ -363,7 +457,7 @@
   <div class="wrap">
     <div class="head">
       <div>
-        <div class="eyebrow"><b>11</b> What runs today</div>
+        <div class="eyebrow"><b>12</b> What runs today</div>
         <h2 class="split">Status, without the <span class="wl">spin</span>.</h2>
       </div>
       <p class="lead rv">What you can use right now, what is being built, and what waits for the coin. This list changes when the code does.</p>
@@ -379,12 +473,22 @@
   </div>
 </section>
 
+<!-- ================= chapter VI: reference ================= -->
+<section class="chap c2" id="reference" data-chapter="Reference" data-vis>
+  <div class="chap-in">
+    <span class="chap-n">VI</span>
+    <h2 class="chap-t split"><span class="wl">Reference</span></h2>
+    <p class="chap-l">Every word, every answer.</p>
+  </div>
+  <i class="chap-line" aria-hidden="true"></i>
+</section>
+
 <!-- ================= 12 words ================= -->
 <section class="band b3" id="words">
   <div class="wrap">
     <div class="head">
       <div>
-        <div class="eyebrow"><b>12</b> Words for the river</div>
+        <div class="eyebrow"><b>13</b> Words for the river</div>
         <h2 class="split">A small <span class="wl">dictionary</span>.</h2>
       </div>
       <p class="lead rv">The same word means the same thing everywhere on this site, in the app and in the docs.</p>
@@ -411,7 +515,7 @@
   <div class="wrap">
     <div class="head">
       <div>
-        <div class="eyebrow"><b>13</b> Questions</div>
+        <div class="eyebrow"><b>14</b> Questions</div>
         <h2 class="split">Asked at the <span class="wl">water's</span> edge.</h2>
       </div>
     </div>
