@@ -1,0 +1,226 @@
+// shared by every page: the chain, the marks, the nav, reveals, smooth scroll, the depth gauge, small helpers
+import { WM, S } from './glyphs.js';
+
+export const $ = (s, r = document) => r.querySelector(s);
+export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+export const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+export const PHONE = matchMedia('(max-width: 760px)').matches;
+
+export const CHAIN = {
+  id: 99901, hex: '0x1863d', name: 'Elysium',
+  rpc: 'https://rpc.elysium.kinetiq.xyz',
+  explorer: 'https://elysium.kinetiq.xyz',
+  bridge: 'https://elysium.kinetiq.xyz/bridge',
+};
+export const VAULT = '0x89d3042390204f57b8b4F8949D3c2203E4002164';
+export const TOKENS = {
+  HYPE: { sym: 'HYPE', decimals: 18, native: true },
+  USDC: { sym: 'USDC', decimals: 6, address: '0xb47c4C8F73F009CC0C0d3f92B388d13E293F0B65' },
+};
+export const txUrl = h => `${CHAIN.explorer}/tx/${h}`;
+export const addrUrl = a => `${CHAIN.explorer}/address/${a}`;
+
+// ---------- formatting ----------
+export const short = (h, a = 6, b = 4) => h && h.length > a + b + 2 ? h.slice(0, a) + '…' + h.slice(-b) : (h || '');
+export const fmt = (v, dp = 2) => v == null || !isFinite(v) ? '' : Number(v).toLocaleString('en-US', { minimumFractionDigits: dp, maximumFractionDigits: dp });
+export const fmtInt = v => v == null ? '' : Math.round(v).toLocaleString('en-US');
+export function smart(v) { // a figure with as many decimals as it deserves
+  if (v == null || !isFinite(v)) return '';
+  const a = Math.abs(v);
+  return fmt(v, a >= 1000 ? 0 : a >= 1 ? 2 : a >= 0.01 ? 4 : 6);
+}
+export function ago(sec) {
+  if (sec == null || !isFinite(sec)) return '';
+  sec = Math.max(0, Math.round(sec));
+  if (sec < 60) return sec + 's ago';
+  if (sec < 3600) return Math.floor(sec / 60) + 'm ago';
+  if (sec < 86400) return Math.floor(sec / 3600) + 'h ago';
+  return Math.floor(sec / 86400) + 'd ago';
+}
+export const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+export const isAddr = s => /^0x[0-9a-fA-F]{40}$/.test(String(s || '').trim());
+
+// amounts as integer strings, never floats
+export function toUnits(str, dec) {
+  str = String(str || '').trim().replace(/,/g, '');
+  if (!/^\d*\.?\d*$/.test(str) || str === '' || str === '.') return null;
+  let [i, f = ''] = str.split('.');
+  if (f.length > dec) return null;
+  const s = (i.replace(/^0+/, '') || '0') + f.padEnd(dec, '0');
+  const n = BigInt(s); return n > 0n ? n : null;
+}
+export function fromUnits(n, dec, dp = 4) {
+  n = BigInt(n); const neg = n < 0n; if (neg) n = -n;
+  const base = 10n ** BigInt(dec), i = n / base, f = n % base;
+  let fs = f.toString().padStart(dec, '0').slice(0, dp).replace(/0+$/, '');
+  return (neg ? '-' : '') + i.toLocaleString('en-US') + (fs ? '.' + fs : '');
+}
+
+// ---------- api ----------
+export async function api(path, ms = 12000, opts = {}) {
+  const c = new AbortController(), t = setTimeout(() => c.abort(), ms);
+  try {
+    const r = await fetch(path, { signal: c.signal, cache: 'no-store', ...opts });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status));
+    return j;
+  } finally { clearTimeout(t); }
+}
+let cfgP = null;
+export const config = () => cfgP || (cfgP = api('/api/config', 8000).catch(() => ({})));
+
+// ---------- pay links: the request rides in the #fragment, which browsers never send to a server ----------
+const b64u = s => btoa(unescape(encodeURIComponent(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const unb64u = s => decodeURIComponent(escape(atob(s.replace(/-/g, '+').replace(/_/g, '/'))));
+export function payLink(req) {
+  const o = { v: 1, to: req.to, tok: req.tok, amt: req.amt };
+  if (req.memo) o.memo = String(req.memo).slice(0, 80);
+  return `${location.origin}/app#pay=${b64u(JSON.stringify(o))}`;
+}
+export function readPayLink(s) {
+  try {
+    const m = String(s || '').match(/#pay=([A-Za-z0-9_-]+)/) || String(s || '').match(/^([A-Za-z0-9_-]{20,})$/);
+    if (!m) return null;
+    const o = JSON.parse(unb64u(m[1]));
+    if (o.v !== 1 || !isAddr(o.to) || !TOKENS[o.tok] || toUnits(o.amt, TOKENS[o.tok].decimals) == null) return null;
+    return { to: o.to, tok: o.tok, amt: String(o.amt), memo: o.memo ? String(o.memo).slice(0, 80) : '' };
+  } catch (e) { return null; }
+}
+
+// ---------- marks ----------
+const NS = 'http://www.w3.org/2000/svg';
+let uid = 0;
+// the waterline signature: solid above the line, engraved stripes below. Returns the svg and a ripple ticker.
+export function waterline(g = WM, o = {}) {
+  const id = 'wl' + (++uid), H = g.h, period = (o.period || 0.055) * H, duty = o.duty || 0.52, gap = (o.gap || 0.03) * H;
+  const wl = g.wl, pad = o.pad || 0;
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', `${g.x - pad} ${g.y - pad} ${g.w + pad * 2} ${g.h + pad * 2}`);
+  svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', 'STYX');
+  const rows = []; let y = wl + gap / 2;
+  while (y < g.y + g.h + 4) { rows.push(y); y += period; }
+  svg.innerHTML = `<defs><path id="${id}p" d="${g.d}"/><clipPath id="${id}a"><rect x="${g.x - 400}" y="${g.y - 400}" width="${g.w + 800}" height="${wl - gap / 2 - g.y + 400}"/></clipPath>` +
+    `<clipPath id="${id}b">${rows.map(r => `<rect x="${g.x - 400}" y="${r.toFixed(1)}" width="${g.w + 800}" height="${(period * duty).toFixed(1)}"/>`).join('')}</clipPath></defs>` +
+    `<use href="#${id}p" class="solid" clip-path="url(#${id}a)"/><use href="#${id}p" class="rip" clip-path="url(#${id}b)"/>`;
+  const rects = [...svg.querySelectorAll(`#${id}b rect`)];
+  const fill = o.fill; if (fill) svg.querySelectorAll('use').forEach(u => u.setAttribute('fill', fill));
+  return {
+    svg, wlFrac: (wl - (g.y - pad)) / (g.h + pad * 2), aspect: (g.w + pad * 2) / (g.h + pad * 2),
+    tick(t, amp = 1) { // each stripe drifts sideways a little more the deeper it sits: a reflection on moving water
+      for (let i = 0; i < rects.length; i++) {
+        const k = (i + 1) / rects.length, dx = Math.sin(t * 1.25 + i * 0.85) * k * k * 0.022 * g.w * amp + Math.sin(t * 0.6 + i * 2.1) * 0.004 * g.w * amp;
+        rects[i].setAttribute('x', (g.x - 400 + dx).toFixed(1));
+      }
+    },
+  };
+}
+export const markS = (o = {}) => waterline(S, { period: 0.11, duty: 0.56, gap: 0.05, ...o });
+
+// ---------- nav ----------
+export function nav() {
+  const n = $('.nav'); if (!n) return;
+  const mk = $('.nav-mark', n); if (mk && !mk.querySelector('svg')) { const m = markS({ fill: '#f2efe6' }); mk.prepend(m.svg); }
+  let last = 0;
+  const on = () => {
+    const y = scrollY; n.classList.toggle('solid', y > 30);
+    n.classList.toggle('tuck', y > 400 && y > last + 4 && !document.body.classList.contains('menu'));
+    if (y < last - 4) n.classList.remove('tuck');
+    last = y;
+  };
+  addEventListener('scroll', on, { passive: true }); on();
+  const b = $('.nav-menu');
+  if (b) b.addEventListener('click', () => { const o = document.body.classList.toggle('menu'); b.setAttribute('aria-expanded', o); if (lenis) o ? lenis.stop() : lenis.start(); });
+  $$('.sheet a').forEach(a => a.addEventListener('click', () => { document.body.classList.remove('menu'); if (lenis) lenis.start(); }));
+  // mark the section we are in
+  const links = $$('.nav-links a[href^="#"]');
+  if (links.length) {
+    const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) links.forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + e.target.id)); }), { rootMargin: '-45% 0px -50% 0px' });
+    links.forEach(a => { const s = $(a.getAttribute('href')); if (s) io.observe(s); });
+  }
+}
+
+// ---------- smooth scroll ----------
+export let lenis = null;
+export function smooth() {
+  if (RM || !window.Lenis) return;
+  lenis = new window.Lenis({ lerp: 0.1, wheelMultiplier: 0.95, smoothWheel: true });
+  const raf = t => { lenis.raf(t); requestAnimationFrame(raf); }; requestAnimationFrame(raf);
+  document.addEventListener('click', e => {
+    const a = e.target.closest('a[href^="#"]'); if (!a) return;
+    const h = a.getAttribute('href'); if (h.length < 2) return;
+    const t = document.querySelector(h); if (!t) return;
+    e.preventDefault(); lenis.scrollTo(t, { offset: -20, duration: 1.4 }); history.replaceState(null, '', h);
+  });
+}
+
+// ---------- reveals ----------
+export function splitWords(el) {
+  if (el.dataset.split) return; el.dataset.split = 1;
+  let i = 0;
+  const walk = node => {
+    [...node.childNodes].forEach(c => {
+      if (c.nodeType === 3) {
+        const parts = c.textContent.split(/(\s+)/); const f = document.createDocumentFragment();
+        parts.forEach(p => {
+          if (!p) return;
+          if (/^\s+$/.test(p)) { f.appendChild(document.createTextNode(p)); return; }
+          const w = document.createElement('span'); w.className = 'w'; const s = document.createElement('span'); s.textContent = p; s.style.setProperty('--i', i++); w.appendChild(s); f.appendChild(w);
+        });
+        c.replaceWith(f);
+      } else if (c.nodeType === 1 && !c.classList.contains('w')) {
+        if (c.classList.contains('wl') || c.tagName === 'BR') { if (c.tagName !== 'BR') { const w = document.createElement('span'); w.className = 'w'; const s = document.createElement('span'); s.style.setProperty('--i', i++); c.replaceWith(w); s.appendChild(c); w.appendChild(s); } }
+        else walk(c);
+      }
+    });
+  };
+  walk(el);
+}
+export function reveal(root = document) {
+  $$('.split', root).forEach(splitWords);
+  const io = new IntersectionObserver(es => es.forEach(e => {
+    if (e.isIntersecting) { e.target.classList.add('vis'); e.target.dispatchEvent(new CustomEvent('vis')); io.unobserve(e.target); }
+  }), { rootMargin: '0px 0px -8% 0px', threshold: 0.12 });
+  $$('.rv,.split,[data-vis]', root).forEach(el => io.observe(el));
+  // backstop: never leave anything hidden if the observer is late (print, odd browsers, screenshots)
+  setTimeout(() => $$('.rv,.split', root).forEach(el => { const r = el.getBoundingClientRect(); if (r.top < innerHeight && r.bottom > 0) el.classList.add('vis'); }), 2500);
+}
+
+// ---------- numbers ----------
+export function countUp(el, to, fmtFn = fmtInt, dur = 1100) {
+  const from = +el.dataset.v || 0; el.dataset.v = to;
+  if (RM || from === to) { el.textContent = fmtFn(to); return; }
+  const t0 = performance.now();
+  const step = now => { const u = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - u, 3); el.textContent = fmtFn(from + (to - from) * e); if (u < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+  setTimeout(() => { el.textContent = fmtFn(to); }, dur + 400);
+}
+
+// ---------- depth gauge: how far below the waterline you are ----------
+export function gauge() {
+  const g = document.createElement('div'); g.className = 'gauge'; g.setAttribute('aria-hidden', 'true');
+  g.innerHTML = Array.from({ length: 21 }, (_, i) => `<i style="top:${i * 5}%"></i>`).join('') + '<div class="mk"><span>0 m</span></div>';
+  document.body.appendChild(g);
+  const mk = $('.mk', g), lb = $('span', mk);
+  const on = () => {
+    const max = document.documentElement.scrollHeight - innerHeight, p = max > 0 ? scrollY / max : 0;
+    mk.style.top = (p * 100).toFixed(2) + '%'; lb.textContent = (p < 0.004 ? '0' : '−' + Math.round(p * 120)) + ' m';
+    g.classList.toggle('on', scrollY > innerHeight * 0.6);
+  };
+  addEventListener('scroll', on, { passive: true }); on();
+}
+
+// ---------- clipboard ----------
+export async function copy(text, btn) {
+  try { await navigator.clipboard.writeText(text); } catch (e) {
+    const t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); } catch (_) {} t.remove();
+  }
+  if (btn) { const o = btn.dataset.label || btn.textContent; btn.dataset.label = o; btn.textContent = 'Copied'; clearTimeout(btn._t); btn._t = setTimeout(() => { btn.textContent = o; }, 1400); }
+}
+
+export const ARROW = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8h11M9 4l4 4-4 4"/></svg>';
+export const OUT = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11 11 5M6 5h5v5"/></svg>';
+
+export function boot() {
+  nav(); smooth(); reveal();
+  const gr = document.createElement('div'); gr.className = 'grain'; document.body.appendChild(gr);
+}
