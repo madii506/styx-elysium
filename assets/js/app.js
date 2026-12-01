@@ -1,8 +1,10 @@
 // the app: EIP-6963 wallets, the Elysium network, pay links (make and pay), payroll checks, receipts
-import { $, $$, RM, PHONE, CHAIN, VAULT, TOKENS, api, boot, waterline, markS, fmt, fmtInt, short, esc, isAddr, toUnits, fromUnits, payLink, readPayLink, copy, txUrl, addrUrl } from './core.js?v=1';
-import { river } from './scene.js?v=1';
+import { $, $$, RM, PHONE, CHAIN, VAULT, TOKENS, api, boot, liveStatus, fmt, fmtInt, short, esc, isAddr, toUnits, fromUnits, payLink, readPayLink, copy, txUrl, addrUrl } from './core.js?v=2';
+import { river } from './scene.js?v=2';
+import { navbar } from './navbar.js?v=2';
+import { W, onWallet, openPicker, disconnect, reconnect, onElysium, toElysium, balances, sendToken, waitTx, errMsg, toast, listWallets, ADD_PARAMS } from './wallet.js?v=2';
 
-boot();
+boot(); navbar(); reconnect();
 const say = m => { $('#say').textContent = m; };
 
 // ---------- the header river ----------
@@ -26,140 +28,36 @@ function tab(name) {
 tabs.forEach(b => b.addEventListener('click', () => { tab(b.dataset.tab); if (b.dataset.tab === 'payroll') history.replaceState(null, '', '#payroll'); else if (location.hash === '#payroll') history.replaceState(null, '', location.pathname); }));
 addEventListener('resize', () => tab(($('.tabs button.on') || tabs[0]).dataset.tab));
 
-// =====================================================================================  wallets
-const providers = new Map();   // rdns -> {info, provider}
-addEventListener('eip6963:announceProvider', e => { const d = e.detail; if (d && d.info && d.provider) providers.set(d.info.rdns || d.info.uuid, d); });
-dispatchEvent(new Event('eip6963:requestProvider'));
-const W = { p: null, info: null, addr: null, chain: null, bal: {} };
-const LS = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} } };
-
-function listWallets() {
-  const list = [...providers.values()];
-  if (!list.length && window.ethereum) list.push({ info: { name: 'Browser wallet', rdns: 'injected', icon: '' }, provider: window.ethereum });
-  return list;
-}
-function openPicker() {
-  dispatchEvent(new Event('eip6963:requestProvider'));
-  const list = listWallets(), box = $('#pick-list');
-  if (!list.length) {
-    const here = encodeURIComponent(location.host + location.pathname + location.hash);
-    box.innerHTML = `<p class="empty">No EVM wallet found in this browser.</p>` +
-      (PHONE ? `<a class="wl-item" href="https://metamask.app.link/dapp/${here}"><span class="lt">M</span><span>Open in MetaMask<small>opens this page in the MetaMask app</small></span></a>` : '') +
-      `<a class="wl-item" href="https://rabby.io" target="_blank" rel="noopener"><span class="lt">R</span><span>Get Rabby<small>rabby.io</small></span></a><a class="wl-item" href="https://metamask.io" target="_blank" rel="noopener"><span class="lt">M</span><span>Get MetaMask<small>metamask.io</small></span></a>`;
-  } else {
-    box.innerHTML = list.map((w, i) => `<button class="wl-item" type="button" data-i="${i}">${/^data:image\//.test(w.info.icon || '') ? `<img src="${esc(w.info.icon)}" alt="">` : `<span class="lt">${esc((w.info.name || '?')[0])}</span>`}<span>${esc(w.info.name || 'Wallet')}<small>${esc(w.info.rdns || '')}</small></span></button>`).join('');
-    $$('.wl-item', box).forEach(b => b.addEventListener('click', () => connect(list[+b.dataset.i])));
-  }
-  $('#pick').hidden = false;
-}
-const closePicker = () => { $('#pick').hidden = true; };
-$('#pick-x').addEventListener('click', closePicker);
-$('#pick').addEventListener('click', e => { if (e.target.id === 'pick') closePicker(); });
-addEventListener('keydown', e => { if (e.key === 'Escape') closePicker(); });
-
-async function connect(w, silent = false) {
-  try {
-    const accts = await w.provider.request({ method: silent ? 'eth_accounts' : 'eth_requestAccounts' });
-    if (!accts || !accts.length) return;
-    if (W.p && W.p !== w.provider) unhook();
-    W.p = w.provider; W.info = w.info; W.addr = accts[0];
-    W.chain = await W.p.request({ method: 'eth_chainId' });
-    LS.set('styx:w', w.info.rdns || 'injected');
-    hook(); closePicker(); render(); balances(); say('Wallet connected');
-  } catch (e) { if (!silent) toast(errMsg(e)); }
-}
-function onAccounts(a) { if (!a || !a.length) return disconnect(); W.addr = a[0]; render(); balances(); }
-function onChain(c) { W.chain = c; render(); balances(); }
-function hook() { if (W.p && W.p.on) { W.p.on('accountsChanged', onAccounts); W.p.on('chainChanged', onChain); } }
-function unhook() { if (W.p && W.p.removeListener) { W.p.removeListener('accountsChanged', onAccounts); W.p.removeListener('chainChanged', onChain); } }
-function disconnect() { unhook(); W.p = W.info = W.addr = W.chain = null; W.bal = {}; LS.set('styx:w', null); render(); say('Wallet disconnected'); }
-const onElysium = () => W.chain && parseInt(W.chain, 16) === CHAIN.id;
-const errMsg = e => (e && (e.code === 4001 || e.code === 'ACTION_REJECTED')) ? 'You declined in your wallet.' : String((e && (e.shortMessage || e.message)) || e).slice(0, 160);
-
-const ADD_PARAMS = { chainId: CHAIN.hex, chainName: 'Elysium', nativeCurrency: { name: 'HYPE', symbol: 'HYPE', decimals: 18 }, rpcUrls: [CHAIN.rpc], blockExplorerUrls: [CHAIN.explorer] };
-async function toElysium(p = W.p) {
-  if (!p) return openPicker();
-  try { await p.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: CHAIN.hex }] }); }
-  catch (e) {
-    if (e && (e.code === 4902 || /unrecognized|not added|unknown chain/i.test(e.message || ''))) await p.request({ method: 'wallet_addEthereumChain', params: [ADD_PARAMS] });
-    else throw e;
-  }
-  if (p === W.p) { W.chain = await p.request({ method: 'eth_chainId' }); render(); balances(); }
-}
-$('#n-add').addEventListener('click', async () => {
-  const w = W.p ? null : listWallets()[0];
-  if (!W.p && !w) return openPicker();
-  try { const p = W.p || w.provider; await p.request({ method: 'wallet_addEthereumChain', params: [ADD_PARAMS] }); toast('Elysium is in your wallet.'); if (W.p) { W.chain = await W.p.request({ method: 'eth_chainId' }); render(); balances(); } }
-  catch (e) { toast(errMsg(e)); }
-});
-
-const pad = h => h.replace(/^0x/, '').padStart(64, '0');
-async function balances() {
-  if (!W.p || !W.addr || !onElysium()) { W.bal = {}; renderBal(); return; }
-  try {
-    const [h, u] = await Promise.all([
-      W.p.request({ method: 'eth_getBalance', params: [W.addr, 'latest'] }),
-      W.p.request({ method: 'eth_call', params: [{ to: TOKENS.USDC.address, data: '0x70a08231' + pad(W.addr) }, 'latest'] }),
-    ]);
-    W.bal = { HYPE: BigInt(h || '0x0'), USDC: BigInt(u && u !== '0x' ? u : '0x0') };
-  } catch (e) { W.bal = {}; }
-  renderBal(); refreshPay(); refreshPayroll();
-}
-setInterval(() => { if (W.p && !document.hidden) balances(); }, 15000);
-
+// =====================================================================================  wallet (shared with every page)
+const onEl = onElysium;
 function render() {
-  const btn = $('#w-btn'), chip = $('#w-chip'), body = $('#w-body');
+  const chip = $('#w-chip'), body = $('#w-body');
   $('#rq-mine').disabled = !W.addr;
   if (!W.addr) {
-    btn.textContent = 'Connect wallet'; chip.innerHTML = '<span class="dot off"></span>Not connected';
+    chip.innerHTML = '<span class="dot off"></span>Not connected';
     body.innerHTML = `<p class="empty">Connect any EVM wallet. STYX adds the Elysium network for you and reads your HYPE and USDC through your wallet.</p><button class="btn wide" id="w-connect" type="button">Connect wallet</button>`;
-    $('#w-connect').onclick = openPicker;
+    $('#w-connect').onclick = () => openPicker();
   } else {
-    btn.textContent = short(W.addr, 6, 4);
-    chip.innerHTML = onElysium() ? '<span class="dot blink"></span>Elysium' : '<span class="dot off"></span>Other network';
+    chip.innerHTML = onEl() ? '<span class="dot blink"></span>Elysium' : '<span class="dot warn"></span>Other network';
     const icon = /^data:image\//.test(W.info && W.info.icon || '') ? `<img src="${esc(W.info.icon)}" alt="">` : `<span class="lt">${esc(((W.info && W.info.name) || 'W')[0])}</span>`;
     body.innerHTML = `<div class="w-id">${icon}<div><b>${esc(short(W.addr, 8, 6))}</b><small>${esc((W.info && W.info.name) || 'Wallet')}</small></div></div>
-      ${onElysium() ? `<div class="bal" id="w-bal"><div><small>HYPE</small><b id="b-h">…</b></div><div><small>USDC</small><b id="b-u">…</b></div></div>` : `<button class="btn wide" id="w-switch" type="button">Switch to Elysium</button>`}
-      <div class="row-btns"><button class="btn btn-sm btn-ghost" id="w-copy" type="button">Copy address</button>${onElysium() ? '<button class="btn btn-sm btn-ghost" id="w-usdc" type="button">Add USDC</button>' : ''}<a class="btn btn-sm btn-ghost" href="${esc(addrUrl(W.addr))}" target="_blank" rel="noopener">Explorer</a><button class="btn btn-sm btn-ghost" id="w-off" type="button">Disconnect</button></div>`;
+      ${onEl() ? `<div class="bal" id="w-bal"><div><small>HYPE</small><b id="b-h">…</b></div><div><small>USDC</small><b id="b-u">…</b></div></div>` : `<button class="btn wide" id="w-switch" type="button">Switch to Elysium</button>`}
+      <div class="row-btns"><button class="btn btn-sm btn-ghost" id="w-copy" type="button">Copy address</button>${onEl() ? '<button class="btn btn-sm btn-ghost" id="w-usdc" type="button">Add USDC</button>' : ''}<a class="btn btn-sm btn-ghost" href="${esc(addrUrl(W.addr))}" target="_blank" rel="noopener">Explorer</a><button class="btn btn-sm btn-ghost" id="w-off" type="button">Disconnect</button></div>`;
     $('#w-copy').onclick = e => copy(W.addr, e.currentTarget);
     $('#w-off').onclick = disconnect;
     if ($('#w-switch')) $('#w-switch').onclick = () => toElysium().catch(e => toast(errMsg(e)));
     if ($('#w-usdc')) $('#w-usdc').onclick = () => W.p.request({ method: 'wallet_watchAsset', params: { type: 'ERC20', options: { address: TOKENS.USDC.address, symbol: 'USDC', decimals: 6 } } }).catch(e => toast(errMsg(e)));
-    renderBal();
+    if ($('#b-h')) { $('#b-h').textContent = W.bal.HYPE != null ? fromUnits(W.bal.HYPE, 18, 4) : '—'; $('#b-u').textContent = W.bal.USDC != null ? fromUnits(W.bal.USDC, 6, 2) : '—'; }
   }
   refreshPay(); refreshPayroll();
 }
-function renderBal() {
-  if (!$('#b-h')) return;
-  $('#b-h').textContent = W.bal.HYPE != null ? fromUnits(W.bal.HYPE, 18, 4) : '—';
-  $('#b-u').textContent = W.bal.USDC != null ? fromUnits(W.bal.USDC, 6, 2) : '—';
-}
-$('#w-btn').addEventListener('click', () => W.addr ? document.getElementById('w-card').scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'center' }) : openPicker());
-$('#w-connect').addEventListener('click', openPicker);
-// quiet reconnect to the wallet used last time, without a prompt
-setTimeout(() => { const last = LS.get('styx:w'); if (!last) return; const w = listWallets().find(x => (x.info.rdns || 'injected') === last); if (w) connect(w, true); }, 400);
-
-function toast(m) {
-  let t = $('#toast'); if (!t) { t = document.createElement('div'); t.id = 'toast'; t.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:90;max-width:min(520px,92vw);padding:14px 18px;border-radius:14px;background:#f2efe6;color:#1b2466;font-weight:700;font-size:14px;box-shadow:0 0 0 1px rgba(27,36,102,.2);transition:opacity .3s'; document.body.appendChild(t); }
-  t.textContent = m; t.style.opacity = '1'; clearTimeout(t._t); t._t = setTimeout(() => { t.style.opacity = '0'; }, 3600); say(m);
-}
-
-// ---------- sending ----------
-async function sendToken(tok, to, units) {
-  if (!onElysium()) await toElysium();
-  const tx = tok === 'HYPE'
-    ? { from: W.addr, to, value: '0x' + units.toString(16) }
-    : { from: W.addr, to: TOKENS.USDC.address, data: '0xa9059cbb' + pad(to) + units.toString(16).padStart(64, '0'), value: '0x0' };
-  return await W.p.request({ method: 'eth_sendTransaction', params: [tx] });
-}
-async function waitTx(hash, ms = 120000) {
-  const t0 = Date.now();
-  while (Date.now() - t0 < ms) {
-    try { const r = await W.p.request({ method: 'eth_getTransactionReceipt', params: [hash] }); if (r && r.blockNumber) return r; } catch (e) {}
-    await new Promise(r => setTimeout(r, 1200));
-  }
-  return null;
-}
+onWallet(render);
+$('#n-add').addEventListener('click', async () => {
+  const p = W.p || (listWallets()[0] || {}).provider;
+  if (!p) return openPicker();
+  try { await p.request({ method: 'wallet_addEthereumChain', params: [ADD_PARAMS] }); toast('Elysium is in your wallet.'); if (W.p) { W.chain = await W.p.request({ method: 'eth_chainId' }); balances(); } }
+  catch (e) { toast(errMsg(e)); }
+});
 
 // =====================================================================================  request
 let rqTok = 'USDC', rqLast = '';
@@ -309,19 +207,15 @@ $('#pr-dl').addEventListener('click', () => {
 
 // =====================================================================================  the vault, live
 $('#v-link').href = addrUrl(VAULT);
-async function vault() {
-  try {
-    const s = await api('/api/status', 10000);
-    $('#v-chip').innerHTML = '<span class="dot blink"></span>Live';
-    $('#v-block').textContent = fmtInt(s.block);
-    const v = s.vault || {};
-    $('#v-notes').textContent = v.notes == null ? '—' : fmtInt(v.notes);
-    $('#v-hype').textContent = v.hype == null ? '—' : fmt(v.hype, 2);
-    $('#v-usdc').textContent = v.usdc == null ? '—' : fmt(v.usdc, 2);
-    setTimeout(vault, 6000);
-  } catch (e) { $('#v-chip').innerHTML = '<span class="dot off"></span>Offline'; setTimeout(vault, 30000); }
-}
-vault();
+liveStatus(st => {
+  if (!st) { $('#v-chip').innerHTML = '<span class="dot off"></span>Offline'; return; }
+  $('#v-chip').innerHTML = '<span class="dot blink"></span>Live';
+  $('#v-block').textContent = fmtInt(st.block);
+  const v = st.vault || {};
+  $('#v-notes').textContent = v.notes == null ? '—' : fmtInt(v.notes);
+  $('#v-hype').textContent = v.hype == null ? '—' : fmt(v.hype, 2);
+  $('#v-usdc').textContent = v.usdc == null ? '—' : fmt(v.usdc, 2);
+});
 
 // =====================================================================================  routing
 function fromHash() {

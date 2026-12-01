@@ -1,8 +1,10 @@
 // docs: contents that follow the reader, copy buttons, the live block in the network table
-import { $, $$, boot, api, fmtInt, copy } from './core.js?v=1';
-import { river } from './scene.js?v=1';
+import { $, $$, boot, api, fmtInt, copy } from './core.js?v=2';
+import { river } from './scene.js?v=2';
+import { navbar } from './navbar.js?v=2';
+import { reconnect } from './wallet.js?v=2';
 
-boot();
+boot(); navbar(); reconnect();
 river($('#docs-c'), (W, H) => ({
   WL: Math.round(H * 0.84), s: 0.8, ridges: [],
   moon: W > 700 ? { x: W * 0.82, y: H * 0.36, r: 18 } : null,

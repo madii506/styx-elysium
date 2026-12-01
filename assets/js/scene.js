@@ -1,6 +1,6 @@
 // the engraved night river, drawn live: hatched cliffs, a crescent moon, stars, drifting water lines,
 // and the ferry with its amber lantern shuttling between the banks. Everything is line work, no glow.
-import { RM, PHONE } from './core.js?v=1';
+import { RM, PHONE, onFrame } from './core.js?v=2';
 
 const BG = '#222e78', INK = '#f2efe6', AMBER = '#ffb547';
 const FLICK = ['#ffb547', '#ffc25f', '#ffd27e', '#ffad3a', '#ffbe52'];
@@ -37,7 +37,7 @@ function poly(c, pts, closeTo) {
 export function river(canvas, layoutFn, opt = {}) {
   const ctx = canvas.getContext('2d');
   let W = 0, H = 0, dpr = 1, L = null, layers = [], moonC = null, ferryC = null, maskC = null, rows = [], stars = [], notes = [];
-  let running = false, visible = true, raf = 0, t0 = performance.now(), last = 0, mx = 0.5, my = 0.5, smx = 0.5, scrollOff = 0;
+  let t0 = performance.now(), mx = 0.5, my = 0.5, smx = 0.5, scrollOff = 0;
   let flick = AMBER, flickT = 0, lightW = [], shoot = null, nextShoot = 6;
   const seed = opt.seed || 5;
 
@@ -46,7 +46,7 @@ export function river(canvas, layoutFn, opt = {}) {
   function build() {
     const r = canvas.getBoundingClientRect();
     W = Math.max(1, r.width); H = Math.max(1, r.height);
-    dpr = Math.min(devicePixelRatio || 1, PHONE ? 1.5 : 2);
+    dpr = Math.min(devicePixelRatio || 1, opt.dpr || 1.5);   // full-screen line work stays crisp at 1.5 and costs half of 2
     canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
     L = layoutFn(W, H);
     const WL = L.WL, s = L.s || 1;
@@ -248,22 +248,13 @@ export function river(canvas, layoutFn, opt = {}) {
     }
   }
 
-  function loop(now) {
-    raf = requestAnimationFrame(loop);
-    if (now - last < 1000 / 48) return;   // a calm 48 fps is plenty for drifting lines
-    last = now; draw(now);
-  }
-  function start() { if (running) return; running = true; if (RM) { draw(performance.now() + 9000); return; } raf = requestAnimationFrame(loop); }
-  function stop() { running = false; cancelAnimationFrame(raf); }
-
   build();
-  let rt = 0;
-  addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { build(); if (RM || !running) draw(performance.now()); if (opt.onLayout) opt.onLayout(L, W, H); }, 120); });
-  if (opt.mouse !== false) addEventListener('pointermove', e => { mx = e.clientX / innerWidth; my = e.clientY / innerHeight; }, { passive: true });
-  const io = new IntersectionObserver(es => es.forEach(e => { visible = e.isIntersecting; if (visible && !document.hidden) start(); else stop(); }), { threshold: 0 });
-  io.observe(canvas);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); else if (visible) start(); });
+  let rt = 0, lastW = 0;
+  const rebuild = () => { clearTimeout(rt); rt = setTimeout(() => { const r = canvas.getBoundingClientRect(); if (Math.abs(r.width - W) < 1 && Math.abs(r.height - H) < 1 && !opt.always) return; build(); draw(performance.now()); if (opt.onLayout) opt.onLayout(L, W, H); }, 140); };
+  addEventListener('resize', rebuild);
+  if (opt.mouse !== false && matchMedia('(hover: hover)').matches) addEventListener('pointermove', e => { mx = e.clientX / innerWidth; my = e.clientY / innerHeight; }, { passive: true });
   if (opt.onLayout) opt.onLayout(L, W, H);
-  draw(performance.now());
-  return { setScroll(v) { scrollOff = v; }, layout: () => L, redraw: () => draw(performance.now()) };
+  draw(performance.now() + (RM ? 9000 : 0));
+  if (!RM) onFrame(draw, canvas, opt.fps || 48);   // a calm 48 fps is plenty for drifting lines
+  return { setScroll(v) { scrollOff = v; }, layout: () => L, redraw: () => draw(performance.now()), rebuild: () => { build(); draw(performance.now()); if (opt.onLayout) opt.onLayout(L, W, H); } };
 }

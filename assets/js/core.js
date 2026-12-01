@@ -1,4 +1,4 @@
-// shared by every page: the chain, the marks, the nav, reveals, smooth scroll, the depth gauge, small helpers
+// shared by every page: the chain, the marks, the frame loop, the nav, reveals, smooth scroll, the chapter rail, small helpers
 import { WM, S } from './glyphs.js';
 
 export const $ = (s, r = document) => r.querySelector(s);
@@ -68,6 +68,16 @@ export async function api(path, ms = 12000, opts = {}) {
 }
 let cfgP = null;
 export const config = () => cfgP || (cfgP = api('/api/config', 8000).catch(() => ({})));
+// one poll of /api/status for the whole page (nav block, live strip, app cards); null means Elysium did not answer
+const stSubs = new Set(); let stLast, stT = 0, stBusy = false;
+export function liveStatus(fn) { stSubs.add(fn); if (stLast !== undefined) fn(stLast); else if (!stBusy) pollStatus(); return () => stSubs.delete(fn); }
+export function refreshStatus() { clearTimeout(stT); if (!stBusy) pollStatus(); }
+async function pollStatus() {
+  stBusy = true; let ok = false;
+  try { const s = await api('/api/status', 10000); ok = !!(s && s.block); stLast = ok ? s : null; } catch (e) { stLast = null; }
+  stBusy = false; stSubs.forEach(f => { try { f(stLast); } catch (e) { console.warn(e); } });
+  clearTimeout(stT); stT = setTimeout(pollStatus, document.hidden ? 30000 : ok ? 6000 : 30000);
+}
 
 // ---------- pay links: the request rides in the #fragment, which browsers never send to a server ----------
 const b64u = s => btoa(unescape(encodeURIComponent(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -116,6 +126,32 @@ export function waterline(g = WM, o = {}) {
 }
 export const markS = (o = {}) => waterline(S, { period: 0.11, duty: 0.56, gap: 0.05, ...o });
 
+// ---------- one frame loop for the whole page ----------
+// Every animation registers here instead of running its own requestAnimationFrame. A job tied to an element only
+// runs while that element is near the viewport, and nothing runs while the tab is hidden.
+const jobs = new Set(); let rafId = 0;
+function loop(now) {
+  rafId = requestAnimationFrame(loop);
+  if (lenis) lenis.raf(now);
+  if (document.hidden) return;
+  for (const j of jobs) if (j.on && now - j.last >= j.gap) { j.last = now; try { j.fn(now); } catch (e) { console.warn(e); jobs.delete(j); } }
+}
+export function onFrame(fn, el, fps = 60) {
+  const j = { fn, on: !el, last: 0, gap: 1000 / fps - 2 };
+  if (el) new IntersectionObserver(es => { j.on = es[es.length - 1].isIntersecting; }, { rootMargin: '120px 0px' }).observe(el);
+  jobs.add(j); if (!rafId) rafId = requestAnimationFrame(loop);
+  return () => jobs.delete(j);
+}
+// layout-dependent numbers are measured here, never inside a frame
+const measures = new Set(); let mt = 0;
+export function onMeasure(fn) { measures.add(fn); fn(); return () => measures.delete(fn); }
+export function remeasure() { clearTimeout(mt); mt = setTimeout(() => measures.forEach(f => { try { f(); } catch (e) { console.warn(e); } }), 60); }
+addEventListener('resize', remeasure);
+addEventListener('load', remeasure);
+if (document.fonts) document.fonts.ready.then(remeasure);
+if (window.ResizeObserver) new ResizeObserver(remeasure).observe(document.documentElement);
+export const docTop = el => { let y = 0; for (let e = el; e; e = e.offsetParent) y += e.offsetTop; return y; };
+
 // ---------- nav ----------
 export function nav() {
   const n = $('.nav'); if (!n) return;
@@ -143,13 +179,13 @@ export function nav() {
 export let lenis = null;
 export function smooth() {
   if (RM || !window.Lenis) return;
-  lenis = new window.Lenis({ lerp: 0.1, wheelMultiplier: 0.95, smoothWheel: true });
-  const raf = t => { lenis.raf(t); requestAnimationFrame(raf); }; requestAnimationFrame(raf);
+  lenis = new window.Lenis({ lerp: 0.085, wheelMultiplier: 0.9, smoothWheel: true, syncTouch: false });
+  if (!rafId) rafId = requestAnimationFrame(loop);
   document.addEventListener('click', e => {
     const a = e.target.closest('a[href^="#"]'); if (!a) return;
     const h = a.getAttribute('href'); if (h.length < 2) return;
     const t = document.querySelector(h); if (!t) return;
-    e.preventDefault(); lenis.scrollTo(t, { offset: -20, duration: 1.4 }); history.replaceState(null, '', h);
+    e.preventDefault(); lenis.scrollTo(t, { offset: -10, duration: 1.5, easing: u => 1 - Math.pow(1 - u, 4) }); history.replaceState(null, '', h);
   });
 }
 
@@ -195,19 +231,26 @@ export function countUp(el, to, fmtFn = fmtInt, dur = 1100) {
   setTimeout(() => { el.textContent = fmtFn(to); }, dur + 400);
 }
 
-// ---------- depth gauge: how far below the waterline you are ----------
-export function gauge() {
-  const g = document.createElement('div'); g.className = 'gauge'; g.setAttribute('aria-hidden', 'true');
-  g.innerHTML = Array.from({ length: 21 }, (_, i) => `<i style="top:${i * 5}%"></i>`).join('') + '<div class="mk"><span>0 m</span></div>';
+// ---------- the chapter rail: a depth gauge whose ticks are the chapters ----------
+export function rail() {
+  const chs = $$('[data-chapter]'); if (!chs.length) return;
+  const g = document.createElement('nav'); g.className = 'rail'; g.setAttribute('aria-label', 'Chapters');
+  g.innerHTML = '<i class="rail-line"></i>' + chs.map((c, i) => `<a class="rail-t" href="#${c.id}"><span>${esc(c.dataset.chapter)}</span></a>`).join('') + '<div class="mk"><b></b><span></span></div>';
   document.body.appendChild(g);
-  const mk = $('.mk', g), lb = $('span', mk);
-  const on = () => {
-    const max = document.documentElement.scrollHeight - innerHeight, p = max > 0 ? scrollY / max : 0;
-    mk.style.top = (p * 100).toFixed(2) + '%'; lb.textContent = (p < 0.004 ? '0' : '−' + Math.round(p * 120)) + ' m';
-    g.classList.toggle('on', scrollY > innerHeight * 0.6);
-  };
-  addEventListener('scroll', on, { passive: true }); on();
+  const ticks = $$('.rail-t', g), mk = $('.mk', g), name = $('.mk span', g), depth = $('.mk b', g);
+  let tops = [], max = 1;
+  onMeasure(() => { max = Math.max(1, document.documentElement.scrollHeight - innerHeight); tops = chs.map(c => docTop(c)); ticks.forEach((t, i) => { t.style.top = (Math.min(1, tops[i] / max) * 100).toFixed(2) + '%'; }); });
+  let lastP = -1;
+  onFrame(() => {
+    const y = scrollY, p = Math.min(1, y / max); if (Math.abs(p - lastP) < 0.0004) return; lastP = p;
+    mk.style.transform = `translateY(${(p * g.clientHeight).toFixed(1)}px)`;
+    let cur = -1; for (let i = 0; i < tops.length; i++) if (y + innerHeight * 0.4 >= tops[i]) cur = i;
+    ticks.forEach((t, i) => t.classList.toggle('on', i === cur));
+    name.textContent = cur >= 0 ? chs[cur].dataset.chapter : ''; depth.textContent = (p < 0.004 ? '0' : '−' + Math.round(p * 120)) + ' m';
+    g.classList.toggle('on', y > innerHeight * 0.55 && !document.body.classList.contains('gated'));
+  });
 }
+export const gauge = rail;
 
 // ---------- clipboard ----------
 export async function copy(text, btn) {
@@ -221,6 +264,6 @@ export const ARROW = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor"
 export const OUT = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11 11 5M6 5h5v5"/></svg>';
 
 export function boot() {
-  nav(); smooth(); reveal();
+  smooth(); reveal();
   const gr = document.createElement('div'); gr.className = 'grain'; document.body.appendChild(gr);
 }

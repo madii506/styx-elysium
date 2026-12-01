@@ -1,13 +1,35 @@
 // the home page: hero river, live strip, the sinking record, the crossing stage, pay links, payroll, the river feed, the ferry dial
-import { $, $$, RM, PHONE, CHAIN, VAULT, TOKENS, api, config, boot, gauge, waterline, markS, countUp, fmt, fmtInt, smart, short, ago, esc, isAddr, toUnits, payLink, copy, txUrl, addrUrl, OUT, splitWords, lenis } from './core.js?v=1';
-import { river } from './scene.js?v=1';
-import { deep, scramble } from './deep.js?v=1';
-import { intro } from './intro.js?v=1';
+import { $, $$, RM, PHONE, CHAIN, VAULT, TOKENS, api, config, boot, rail, onFrame, liveStatus, refreshStatus, waterline, markS, countUp, fmt, fmtInt, smart, short, ago, esc, isAddr, toUnits, payLink, copy, txUrl, addrUrl, OUT, splitWords, lenis } from './core.js?v=2';
+import { river } from './scene.js?v=2';
+import { deep, scramble } from './deep.js?v=2';
+import { W, onWallet, openPicker, reconnect } from './wallet.js?v=2';
+import { navbar } from './navbar.js?v=2';
 
-boot(); gauge(); deep();
-// the wordless intro plays once per visit (?intro replays it, ?nointro skips it)
-if (intro(() => { if (lenis) lenis.start(); scrollTo(0, 0); }) && lenis) lenis.stop();
-let closeOn = false, CWk = null;
+boot(); navbar(); rail(); deep(); reconnect();
+let CWk = null, ripBoost = 0, lastStatus = null;
+
+// =====================================================================================  the gate: Enter, or connect and enter
+// The hero is the front door. Scrolling stays locked until you enter, by button or by connecting a wallet.
+// Deep links (#anything), ?enter, and a visit that already entered this session go straight in.
+const body = document.body;
+const gateSeen = (() => { try { return sessionStorage.getItem('styx:in') === '1'; } catch (e) { return false; } })();
+if (gateSeen || location.hash.length > 1 || new URLSearchParams(location.search).has('enter')) body.classList.remove('gated');
+if (body.classList.contains('gated') && lenis) lenis.stop();
+function enter() {
+  if (!body.classList.contains('gated') || body.classList.contains('entering')) return;
+  try { sessionStorage.setItem('styx:in', '1'); } catch (e) {}
+  body.classList.add('entering'); ripBoost = 1;
+  setTimeout(() => { body.classList.remove('gated', 'entering'); if (lenis) lenis.start(); dispatchEvent(new Event('resize')); }, RM ? 0 : 520);
+}
+$('#g-enter').addEventListener('click', enter);
+$('#g-connect').addEventListener('click', async () => { if (W.addr) return enter(); const ok = await openPicker(); if (ok) enter(); });
+addEventListener('keydown', e => { if (e.key === 'Enter' && body.classList.contains('gated') && !document.querySelector('.modal:not([hidden])')) enter(); });
+// a wheel or swipe on the locked page enters too, so nobody is ever stuck
+let gateWheel = 0;
+addEventListener('wheel', e => { if (body.classList.contains('gated') && e.deltaY > 0 && (gateWheel += e.deltaY) > 260) enter(); }, { passive: true });
+let ty = null; addEventListener('touchstart', e => { ty = e.touches[0].clientY; }, { passive: true });
+addEventListener('touchmove', e => { if (ty != null && body.classList.contains('gated') && ty - e.touches[0].clientY > 90) { ty = null; enter(); } }, { passive: true });
+onWallet(w => { const b = $('#g-connect'); if (b) b.lastChild.textContent = w.addr ? short(w.addr, 6, 4) + ' · enter' : 'Connect wallet'; if (w.addr) peekMine(); });
 
 // =====================================================================================  hero
 const heroEl = $('.hero'), wordBox = $('#hero-word'), copyEl = $('#hero-copy');
@@ -69,14 +91,8 @@ function heroLayout(W, H) {
 const hero = river($('#hero-c'), heroLayout, { seed: 5 });
 document.fonts && document.fonts.ready.then(() => dispatchEvent(new Event('resize')));
 
-let heroOn = true;
-new IntersectionObserver(es => { heroOn = es[0].isIntersecting; }).observe(heroEl);
-// the wordmark's lower half ripples like a reflection
-(function rip(now) {
-  if (heroOn && !RM) WMk.tick(now / 1000, 1);
-  if (closeOn && !RM && CWk) CWk.tick(now / 1000, 1.2);
-  requestAnimationFrame(rip);
-})(0);
+// the wordmark's lower half ripples like a reflection; entering sends one big ripple through it
+if (!RM) onFrame(now => { ripBoost *= 0.965; WMk.tick(now / 1000, 1 + ripBoost * 5); }, heroEl, 40);
 // scroll: the cliffs and stars lag behind, the word and the copy drift and fade
 addEventListener('scroll', () => {
   const y = scrollY; if (y > innerHeight * 1.2) return;
@@ -88,12 +104,10 @@ addEventListener('scroll', () => {
 
 // =====================================================================================  live strip
 const liveIn = $('#live-in');
-let liveBuilt = false, liveTimer = 0;
-async function live() {
-  clearTimeout(liveTimer);
-  try {
-    const s = await api('/api/status', 10000);
-    if (!s || !s.block) throw new Error('no block');
+let liveBuilt = false;
+liveStatus(s => {
+  if (s && s.block) {
+    lastStatus = s; crowd();
     if (!liveBuilt) {
       liveIn.innerHTML = `<div class="lbl"><span class="dot blink"></span>Live · Elysium</div>
         <div class="cell"><small>Block</small><b id="lv-block"></b></div>
@@ -109,15 +123,12 @@ async function live() {
     v.notes == null ? ($('#lv-notes').textContent = '—') : countUp($('#lv-notes'), v.notes, fmtInt);
     v.hype == null ? ($('#lv-hype').textContent = '—') : countUp($('#lv-hype'), v.hype, x => fmt(x, 2));
     v.usdc == null ? ($('#lv-usdc').textContent = '—') : countUp($('#lv-usdc'), v.usdc, x => fmt(x, 2));
-    liveTimer = setTimeout(live, document.hidden ? 30000 : 5000);
-  } catch (e) {
+  } else {
     liveBuilt = false;
     liveIn.innerHTML = `<div class="quiet"><span class="chip"><span class="dot off"></span>River offline</span><span style="flex:1;color:var(--ink3);font-size:14px">Elysium's RPC didn't answer this time.</span><button class="btn btn-sm btn-ghost" id="live-retry" type="button">Retry ↻</button></div>`;
-    $('#live-retry').onclick = () => { liveIn.innerHTML = `<div class="quiet"><span class="chip"><span class="dot blink"></span>Reading Elysium</span></div>`; live(); };
-    liveTimer = setTimeout(live, 30000);
+    $('#live-retry').onclick = () => { liveIn.innerHTML = `<div class="quiet"><span class="chip"><span class="dot blink"></span>Reading Elysium</span></div>`; refreshStatus(); };
   }
-}
-live();
+});
 
 // =====================================================================================  01: the record sinks
 const sees = $('#sees-card');
@@ -287,7 +298,7 @@ async function feed() {
   clearTimeout(feedTimer);
   try {
     const f = await api('/api/feed', 20000);
-    feedItems = f.items || []; feedAt = Date.now() / 1000;
+    feedItems = f.items || []; feedAt = Date.now() / 1000; crowd(f);
     const nowS = Date.now() / 1000; feedSpan = feedItems.length ? Math.max(600, nowS - (feedItems[feedItems.length - 1].time || nowS)) : 0;
     feedChip.innerHTML = `<span class="dot blink"></span>Live · ${f.txCount != null ? fmtInt(f.txCount) + ' transactions read' : 'reading'}`;
     if (!feedItems.length) {
@@ -317,10 +328,8 @@ setInterval(() => { const now = Date.now() / 1000; $$('.frow .ag', feedRows).for
   const cv = $('#flow-c'), x = cv.getContext('2d'); let W = 0, H = 0, dpr = 1, on = false;
   const size = () => { const r = cv.getBoundingClientRect(); W = r.width; H = r.height; dpr = Math.min(devicePixelRatio || 1, 2); cv.width = W * dpr; cv.height = H * dpr; };
   size(); addEventListener('resize', size);
-  new IntersectionObserver(es => { on = es[0].isIntersecting; }).observe(cv);
   const lines = Array.from({ length: 9 }, (_, i) => ({ y: 14 + i * 12, segs: Array.from({ length: 9 }, () => [Math.random() * 1600, 20 + Math.random() * 70]), v: 8 + i * 2, a: 0.16 + (i % 3) * 0.06 }));
   const draw = now => {
-    requestAnimationFrame(draw); if (!on || RM && now > 100) return;
     const t = now / 1000; x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H);
     x.strokeStyle = '#f2efe6'; x.lineCap = 'round';
     for (const l of lines) { x.globalAlpha = l.a; x.lineWidth = 1; x.beginPath(); for (const [s0, ln] of l.segs) { const xx = ((s0 + t * l.v) % (W + 200)) - 100; x.moveTo(xx, l.y); x.lineTo(xx + ln, l.y); } x.stroke(); }
@@ -333,7 +342,7 @@ setInterval(() => { const now = Date.now() / 1000; $$('.frow .ag', feedRows).for
     });
     x.globalAlpha = 1;
   };
-  requestAnimationFrame(draw);
+  RM ? draw(0) : onFrame(draw, cv, 40);
 })();
 
 // =====================================================================================  08: the ferry dial and the coin
@@ -400,6 +409,51 @@ $$('.qa button').forEach(b => b.addEventListener('click', () => { const q = b.pa
       notes: false,
     };
   };
-  const sc = river($('#close-c'), layout, { seed: 23, flow: 0.8 });
-  new IntersectionObserver(es => { closeOn = es[0].isIntersecting; }).observe(sec);
+  river($('#close-c'), layout, { seed: 23, flow: 0.8 });
+  if (!RM) onFrame(now => CWk.tick(now / 1000, 1.2), sec, 40);
 })();
+
+// =====================================================================================  02: what the chain knows about an address
+const pkIn = $('#pk-in'), pkCard = $('#pk-card');
+let pkBusy = false;
+async function peek(addr, mine = false) {
+  addr = String(addr || '').trim();
+  if (!isAddr(addr)) { pkIn.classList.add('bad'); $('#pk-note').textContent = 'That is not an Elysium address: 0x followed by 40 hex characters.'; return; }
+  if (pkBusy) return; pkBusy = true; pkIn.classList.remove('bad'); pkIn.value = addr;
+  pkCard.dataset.state = 'loading'; $('#pk-go').textContent = 'Reading…';
+  $('#pk-addr').textContent = short(addr, 10, 8); scramble($('#pk-addr'), short(addr, 10, 8), 700);
+  try {
+    const r = await api('/api/peek?a=' + addr, 12000);
+    pkCard.dataset.state = 'done';
+    $('#pk-block').textContent = 'block ' + fmtInt(r.block);
+    countUp($('#pk-hype'), r.hype || 0, v => fmt(v, 4), 900);
+    countUp($('#pk-usdc'), r.usdc || 0, v => fmt(v, 2), 900);
+    countUp($('#pk-nonce'), r.sent || 0, fmtInt, 900);
+    $('#pk-kind').textContent = r.contract ? 'a contract' : 'a wallet';
+    $('#pk-verdict').textContent = r.sent > 0
+      ? `${mine ? 'This is you. ' : ''}Anyone with this address can read every one of those ${fmtInt(r.sent)} transactions, who was on the other side, and what moved.`
+      : `${mine ? 'This is you. ' : ''}A clean address, for now. The first transfer that funds it becomes the line back to whoever sent it.`;
+    const lk = $('#pk-link'); lk.href = addrUrl(addr); lk.hidden = false;
+    $('#pk-note').textContent = mine ? 'Read from your connected wallet\'s address. Nothing is stored.' : 'Nothing is stored. The address goes to this site\'s API, which asks Elysium and answers.';
+  } catch (e) {
+    pkCard.dataset.state = 'empty'; $('#pk-verdict').textContent = 'Elysium did not answer this time. Try again in a moment.';
+  } finally { pkBusy = false; $('#pk-go').textContent = 'Read it'; }
+}
+$('#pk-form').addEventListener('submit', e => { e.preventDefault(); peek(pkIn.value); });
+$('#pk-me').addEventListener('click', async () => { if (W.addr) return peek(W.addr, true); const ok = await openPicker(); if (ok && W.addr) peek(W.addr, true); });
+let pkAuto = false;
+function peekMine() { if (W.addr && !pkAuto) { pkAuto = true; peek(W.addr, true); } }
+if (W.addr) peekMine();
+
+// =====================================================================================  09: the crowd around the river
+function crowd(f) {
+  const box = $('#crowd'); if (!box) return;
+  if (f) crowd.f = f; f = crowd.f;
+  const s = lastStatus, nowS = Date.now() / 1000;
+  if (!s && !f) return;
+  box.hidden = false;
+  if (s && s.vault && s.vault.notes != null) countUp($('#cr-notes'), s.vault.notes, fmtInt); else $('#cr-notes').textContent = '—';
+  if (f && f.count24h != null) countUp($('#cr-24'), f.count24h, fmtInt); else $('#cr-24').textContent = '—';
+  const last = f && f.items && f.items[0] && f.items[0].time;
+  $('#cr-last').textContent = last ? ago(nowS - last) : '—';
+}
