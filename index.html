@@ -15,10 +15,10 @@
 <meta property="og:image" content="/assets/img/og.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="/assets/fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/css/styx.css?v=3">
+<link rel="stylesheet" href="/assets/css/styx.css?v=4">
 <script src="/assets/js/lenis.min.js" defer></script>
 <script src="/assets/js/qrcode.min.js" defer></script>
-<script type="module" src="/assets/js/home.js?v=4"></script>
+<script type="module" src="/assets/js/home.js?v=6"></script>
 </head>
 <body class="gated">
 
@@ -136,38 +136,6 @@
   </div>
 </section>
 
-<!-- ================= 02 what the chain knows ================= -->
-<section class="band b2" id="peek">
-  <div class="wrap">
-    <div class="head">
-      <div>
-        <div class="eyebrow"><b>02</b> What the chain knows</div>
-        <h2 class="split">Your address is a public <span class="wl">diary</span>.</h2>
-      </div>
-      <p class="lead rv">Paste any Elysium address, or connect your wallet, and read what everyone else already can. Read live from the chain.</p>
-    </div>
-    <div class="peek">
-      <form class="peek-f rv" id="pk-form" autocomplete="off" novalidate>
-        <label class="field"><span>Address</span><input class="inp mono" id="pk-in" placeholder="0x… any Elysium address" spellcheck="false" maxlength="42"></label>
-        <div class="peek-b"><button class="btn" type="submit" id="pk-go">Read it</button><button class="btn btn-ghost" type="button" id="pk-me">Use my wallet</button></div>
-        <p class="note" id="pk-note">Nothing is stored. The address goes to this site's API, which asks Elysium and answers.</p>
-      </form>
-      <div class="postcard rv" style="--d:1" id="pk-card" data-state="empty">
-        <div class="pc-top"><span class="out-k">Postcard</span><span class="pc-stamp" id="pk-stamp"><b>ELYSIUM</b><i id="pk-block">99901</i></span></div>
-        <div class="pc-addr mono" id="pk-addr">0x…</div>
-        <dl class="pc-rows">
-          <div><dt>HYPE</dt><dd class="mono" id="pk-hype">—</dd></div>
-          <div><dt>USDC</dt><dd class="mono" id="pk-usdc">—</dd></div>
-          <div><dt>Transactions sent</dt><dd class="mono" id="pk-nonce">—</dd></div>
-          <div><dt>Kind</dt><dd id="pk-kind">—</dd></div>
-        </dl>
-        <p class="pc-verdict" id="pk-verdict">Look up an address and this card fills with what anyone can read about it.</p>
-        <a class="link mono small" id="pk-link" href="#" target="_blank" rel="noopener" hidden>Open it on the explorer</a>
-      </div>
-    </div>
-  </div>
-</section>
-
 <!-- ================= chapter II: how it works ================= -->
 <section class="chap c2" id="works" data-chapter="How it works" data-vis>
   <div class="chap-in">
@@ -183,7 +151,7 @@
   <div class="wrap">
     <div class="head">
       <div>
-        <div class="eyebrow"><b>03</b> How a payment crosses</div>
+        <div class="eyebrow"><b>02</b> How a payment crosses</div>
         <h2 class="split">Four strokes of the <span class="wl">pole</span>.</h2>
       </div>
       <p class="lead rv">STYX runs on Gloam's shielded vault, a pool where HYPE and USDC become sealed notes, and notes change hands without showing whose they are.</p>
@@ -225,7 +193,7 @@
   <div class="wrap">
     <div class="head">
       <div>
-        <div class="eyebrow"><b>04</b> Above and below</div>
+        <div class="eyebrow"><b>03</b> Above and below</div>
         <h2 class="split">What stays <span class="wl">below</span>, and what doesn't.</h2>
       </div>
       <p class="lead rv">Privacy you can't measure is only a promise. This is the measure, including the parts that are still above water.</p>
@@ -249,7 +217,7 @@
   <div class="wrap">
     <div class="head">
       <div>
-        <div class="eyebrow"><b>05</b> Why not just…</div>
+        <div class="eyebrow"><b>04</b> Why not just…</div>
         <h2 class="split">Every shortcut leaves a <span class="wl">trail</span>.</h2>
       </div>
       <p class="lead rv">The usual tricks move the money somewhere new. They don't cut the line back to you, and the chain keeps that line forever.</p>
@@ -284,7 +252,7 @@
   <div class="wrap">
     <div class="head">
       <div>
-        <div class="eyebrow"><b>06</b> Pay links</div>
+        <div class="eyebrow"><b>05</b> Pay links</div>
         <h2 class="split">Ask to be paid with a <span class="wl">link</span>.</h2>
       </div>
       <p class="lead rv">The request rides in the part of the link after the #, which browsers never send to any server. Not even ours.</p>
@@ -312,10 +280,16 @@
 
 <!-- ================= 04 payroll ================= -->
 <section class="band b5" id="payroll">
-  <div class="wrap split2">
+  <div class="wrap">
+    <div class="head">
+      <div>
+        <div class="eyebrow"><b>06</b> Payroll</div>
+        <h2 class="split">Pay the team. <span class="wl">Publish</span> nothing.</h2>
+      </div>
+      <p class="lead rv">Paste one list, check every line, and pay it from your own wallet.</p>
+    </div>
+    <div class="split2">
     <div>
-      <div class="eyebrow"><b>07</b> Payroll</div>
-      <h2 class="split">Pay the team. <span class="wl">Publish</span> nothing.</h2>
       <ul class="ticks rv">
         <li>Paste a list of addresses and amounts. The app checks every row before anything is signed.</li>
         <li>Each person gets their own sealed note, and nobody sees anyone else's line.</li>
@@ -331,6 +305,7 @@
       <div class="row"><span>4</span><span>0xe81a…5c27</span><span class="sealv"><span class="v">12.5 HYPE</span><i class="bar" style="--w:58%"></i></span><span class="st">ready</span></div>
       <div class="row"><span>5</span><span>0x07f3…b6a0</span><span class="sealv"><span class="v">1,975 USDC</span><i class="bar" style="--w:72%"></i></span><span class="st">ready</span></div>
     </div>
+    </div>
   </div>
 </section>
 
@@ -338,7 +313,7 @@
 <section class="band b6 htrack" id="uses">
   <div class="ht-pin">
     <div class="ht-head wrap">
-      <div class="eyebrow"><b>08</b> Made for</div>
+      <div class="eyebrow"><b>07</b> Made for</div>
       <h2 class="split">Money that is nobody else's <span class="wl">business</span>.</h2>
     </div>
     <div class="ht-rail" id="ht-rail">
@@ -381,7 +356,7 @@
   <div class="wrap">
     <div class="head">
       <div>
-        <div class="eyebrow"><b>09</b> The river</div>
+        <div class="eyebrow"><b>08</b> The river</div>
         <h2 class="split">Every crossing, exactly as the chain <span class="wl">sees</span> it.</h2>
       </div>
       <p class="lead rv">Live from the Gloam vault on Elysium. Notes go in and come out as hashes, and nothing else.</p>
@@ -412,10 +387,16 @@
 
 <!-- ================= 09 the ferry ================= -->
 <section class="band b6" id="ferry">
-  <div class="wrap ferry">
+  <div class="wrap">
+    <div class="head">
+      <div>
+        <div class="eyebrow"><b>09</b> The ferry</div>
+        <h2 class="split">Hold $STYX. The ferry <span class="wl">crosses</span> every hour.</h2>
+      </div>
+      <p class="lead rv">$STYX launches on Montra. Its trading fees fill the ferry, and every hour the ferry pays holders, privately.</p>
+    </div>
+    <div class="ferry">
     <div>
-      <div class="eyebrow"><b>10</b> The ferry</div>
-      <h2 class="split">Hold $STYX. The ferry <span class="wl">crosses</span> every hour.</h2>
       <div class="route rv">
         <div class="am"><b>Trading fees</b><span>$STYX launches on Montra, and the pool's fee is routed to the ferry.</span></div>
         <div><b>The ferry fills</b><span>Fees wait in plain view until the top of the hour.</span></div>
@@ -427,6 +408,7 @@
     <div class="dial rv" id="dial" style="--d:1">
       <div class="read"><b id="dial-t">00:00</b><small id="dial-s">to the top of the hour</small></div>
     </div>
+    </div>
   </div>
 </section>
 
@@ -435,7 +417,7 @@
   <div class="wrap">
     <div class="head">
       <div>
-        <div class="eyebrow"><b>11</b> Built on</div>
+        <div class="eyebrow"><b>10</b> Built on</div>
         <h2 class="split">Built on rails that already <span class="wl">run</span>.</h2>
       </div>
       <p class="lead rv">STYX adds the app, the links and the relay. The chain and the vault underneath are public, and anyone can check them.</p>
@@ -457,7 +439,7 @@
   <div class="wrap">
     <div class="head">
       <div>
-        <div class="eyebrow"><b>12</b> What runs today</div>
+        <div class="eyebrow"><b>11</b> What runs today</div>
         <h2 class="split">Status, without the <span class="wl">spin</span>.</h2>
       </div>
       <p class="lead rv">What you can use right now, what is being built, and what waits for the coin. This list changes when the code does.</p>
@@ -488,7 +470,7 @@
   <div class="wrap">
     <div class="head">
       <div>
-        <div class="eyebrow"><b>13</b> Words for the river</div>
+        <div class="eyebrow"><b>12</b> Words for the river</div>
         <h2 class="split">A small <span class="wl">dictionary</span>.</h2>
       </div>
       <p class="lead rv">The same word means the same thing everywhere on this site, in the app and in the docs.</p>
@@ -515,7 +497,7 @@
   <div class="wrap">
     <div class="head">
       <div>
-        <div class="eyebrow"><b>14</b> Questions</div>
+        <div class="eyebrow"><b>13</b> Questions</div>
         <h2 class="split">Asked at the <span class="wl">water's</span> edge.</h2>
       </div>
     </div>
@@ -525,9 +507,6 @@
       <div class="qa"><button aria-expanded="false">What can't STYX hide?<i></i></button><div class="ans"><div><p>Shielding in and going ashore are public, timing can link them, and the relay can see your IP. The table above lists everything that stays above the waterline.</p></div></div></div>
       <div class="qa"><button aria-expanded="false">Why Elysium?<i></i></button><div class="ans"><div><p>100 ms blocks and HYPE for gas make private payments quick and cheap, and the Gloam vault already runs there with HYPE and USDC.</p></div></div></div>
       <div class="qa"><button aria-expanded="false">What does it cost?<i></i></button><div class="ans"><div><p>Gas in HYPE, plus the vault's 0.5% toll when value leaves it. When the engine opens, the relay's fee is shown before you sign anything.</p></div></div></div>
-      <div class="qa"><button aria-expanded="false">Is it audited?<i></i></button><div class="ans"><div><p>STYX's own code is not audited yet. Keep amounts small, and read the docs on what each step does before you use it.</p></div></div></div>
-      <div class="qa"><button aria-expanded="false">Is STYX part of Kinetiq, Gloam or Cloak?<i></i></button><div class="ans"><div><p>No. STYX is independent and uses their public chain and contracts like anyone else can.</p></div></div></div>
-      <div class="qa"><button aria-expanded="false">Where is the token address?<i></i></button><div class="ans"><div><p>It appears on this page and in the pinned post at the same moment. Anyone posting an address before that is not us.</p></div></div></div>
     </div>
   </div>
 </section>
