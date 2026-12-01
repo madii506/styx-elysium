@@ -77,20 +77,20 @@ p{margin:0}
 @keyframes blink{50%{opacity:.25}}
 
 /* ---------- nav ---------- */
-.nav{position:fixed;top:0;left:0;right:0;z-index:60;height:68px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;padding:0 var(--pad);transition:background .35s,box-shadow .35s,transform .5s var(--ease),opacity .45s}
+.nav{position:fixed;top:0;left:0;right:0;z-index:60;height:60px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;padding:0 var(--pad);transition:background .35s,box-shadow .35s,transform .5s var(--ease),opacity .45s}
 .nav.solid{background:rgba(30,40,108,.97);box-shadow:inset 0 -1px 0 var(--line)}
 .nav.tuck{transform:translateY(-100%)}
 body.gated .nav{transform:translateY(-105%);opacity:0;pointer-events:none}
 .nv-l{display:flex;align-items:center;gap:12px;min-width:0}
 .nav-mark{display:flex;align-items:center;gap:10px;height:44px;flex:none}
-.nv-s svg{height:24px;width:auto}
-.nv-word{font-weight:800;font-size:16px;letter-spacing:.16em}
+.nv-s svg{height:22px;width:auto}
+.nv-word{font-weight:800;font-size:15px;letter-spacing:.16em}
 .nv-live{display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 12px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--line);font-size:12px;color:var(--ink2);white-space:nowrap;transition:box-shadow .2s,color .2s}
 .nv-live:hover{box-shadow:inset 0 0 0 1px var(--line2);color:var(--ink)}
-.nv-c{position:relative;display:flex;align-items:center;gap:0;padding:4px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--line);background:rgba(17,23,66,.35)}
-.nv-ink{position:absolute;left:0;top:4px;bottom:4px;width:0;border-radius:999px;background:rgba(242,239,230,.09);opacity:0;transition:transform .38s var(--ease),width .38s var(--ease),opacity .25s;pointer-events:none}
-.nv-b{position:relative;z-index:1;display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 15px;border-radius:999px;font-size:14px;font-weight:650;color:var(--ink2);transition:color .2s;white-space:nowrap}
-.nv-b:hover,.nv-dd.open .nv-b{color:var(--ink)}
+.nv-c{position:relative;display:flex;align-items:center;gap:0;padding:3px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--line);background:rgba(17,23,66,.35)}
+.nv-ink{position:absolute;left:0;top:3px;bottom:3px;width:0;border-radius:999px;background:rgba(242,239,230,.09);opacity:0;transition:transform .38s var(--ease),width .38s var(--ease),opacity .25s;pointer-events:none}
+.nv-b{position:relative;z-index:1;display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 13px;border-radius:999px;font-size:13.5px;font-weight:650;color:var(--ink2);transition:color .2s;white-space:nowrap}
+.nv-b:hover,.nv-dd.open .nv-b,.nv-b.cur{color:var(--ink)}
 .nv-a::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--amber);margin-left:2px;animation:blink 1.6s steps(2,jump-none) infinite}
 .car{width:7px;height:7px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:translateY(-2px) rotate(45deg);transition:transform .3s var(--ease);opacity:.75}
 .nv-dd{position:relative}
@@ -107,15 +107,15 @@ body.gated .nav{transform:translateY(-105%);opacity:0;pointer-events:none}
 .ni .am{stroke:var(--amber)}
 .nv-it:hover .ni{transform:translateY(-2px)}
 .nav-end{display:flex;align-items:center;gap:8px;justify-self:end}
-.nv-k{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 8px 0 13px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--line2);color:var(--ink2);font-size:13.5px;font-weight:600;transition:box-shadow .2s,color .2s}
+.nv-k{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 13px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--line2);color:var(--ink2);font-size:13.5px;font-weight:600;transition:box-shadow .2s,color .2s}
 .nv-k:hover{color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink3)}
 .nv-k .ni{width:16px;height:16px;stroke:currentColor}
 .nv-k kbd{font:600 10.5px/1 var(--mono);padding:5px 7px;border-radius:7px;background:rgba(242,239,230,.08);color:var(--ink3)}
-.nv-x{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;box-shadow:inset 0 0 0 1px var(--line2);transition:background .2s}
+.nv-x{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;box-shadow:inset 0 0 0 1px var(--line2);transition:background .2s}
 .nv-x svg{width:14px;height:14px;fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round}
 .nv-x:hover{background:rgba(242,239,230,.08)}
 .wbox{position:relative}
-.wchip{display:inline-flex;align-items:center;gap:9px;height:40px;padding:0 15px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--line2);font-size:13.5px;font-weight:700;color:var(--ink);white-space:nowrap;transition:box-shadow .2s,background .2s}
+.wchip{display:inline-flex;align-items:center;gap:9px;height:36px;padding:0 14px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--line2);font-size:13.5px;font-weight:700;color:var(--ink);white-space:nowrap;transition:box-shadow .2s,background .2s}
 .wchip:hover{box-shadow:inset 0 0 0 1px var(--ink3);background:rgba(242,239,230,.05)}
 .wbox.on .wchip{font:500 13px/1 var(--mono)}
 .dot.warn{background:#ff9b8a}
@@ -142,13 +142,21 @@ body.menu .sheet a{opacity:1;transform:none}
 .sh-b{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .sh-b .btn:last-child{grid-column:1/-1}
 .sheet .sh-b a{border:0;opacity:1;transform:none;font-size:15px;padding:0 24px;display:inline-flex}
-@media (max-width:1480px){.nv-ex span,.nv-br span{display:none}.nv-ex,.nv-br{padding:0 12px}}
-@media (max-width:1340px){.nv-q{display:none}.nv-k span{display:none}.nv-k{padding:0 10px}}
-@media (max-width:1200px){.nv-ex{display:none}}
+@media (max-width:1360px){.nv-ex span,.nv-br span{display:none}.nv-ex,.nv-br{padding:0 11px}}
+@media (max-width:1250px){.nv-q{display:none}}
+@media (max-width:1170px){.nv-ex{display:none}}
 @media (max-width:1120px){.nv-c{display:none}.nav-menu{display:flex}.nav{grid-template-columns:1fr auto}}
 @media (max-width:700px){.nv-k,.nv-x,.nv-word{display:none}.nv-app{display:none}.nav{height:62px}}
 .nv-k kbd{margin-left:2px;white-space:nowrap}
 @media (max-width:420px){.nv-live{display:none}}
+
+/* the bar's items come in one after another */
+.nav .btn-sm{min-height:36px;padding:0 16px;font-size:13.5px}
+.nav.nv-anim .nv-l>*,.nav.nv-anim .nv-c>.nv-dd,.nav.nv-anim .nv-c>a,.nav.nv-anim .nav-end>*{animation:navin .7s var(--ease) both;animation-delay:calc(var(--n,0)*45ms + .06s)}
+@keyframes navin{from{opacity:0;transform:translateY(-12px)}}
+/* the hero is only the word and the doors now */
+.hero-copy{gap:0}
+.hero .gate-cta,.hero .hero-cta{margin-top:0}
 
 /* ---------- the chapter rail ---------- */
 .rail{position:fixed;right:18px;top:50%;z-index:40;height:50vh;width:170px;transform:translateY(-50%);opacity:0;pointer-events:none;transition:opacity .5s}
