@@ -1,6 +1,6 @@
-// the navigation bar for every page: brand + live block, four menus with engraved icons, the river,
-// a command palette (Ctrl K or /), X, the wallet chip and the app. Built from one list so every page matches.
-import { $, $$, RM, VAULT, CHAIN, esc, copy, fmtInt, lenis, onFrame, liveStatus, markS, config } from './core.js?v=2';
+// the navigation bar for every page: the brand, four menus with engraved icons, quick links, a command palette
+// (Ctrl K or /), the bridge, X, the wallet chip and the app. Built from one list so every page matches.
+import { $, $$, RM, VAULT, CHAIN, esc, copy, lenis, onFrame, markS, config } from './core.js?v=2';
 import { W, openPicker, mountChip, toElysium, errMsg, toast, ADD_PARAMS, listWallets } from './wallet.js?v=2';
 
 const HOME = location.pathname === '/' || location.pathname === '/index.html';
@@ -42,9 +42,10 @@ const MENUS = [
   { k: 'Product', items: [
     { i: 'link', t: 'Pay links', d: 'Ask to be paid with a link and a QR code', u: h('links') },
     { i: 'list', t: 'Payroll', d: 'Check a list, pay it line by line', u: h('payroll') },
-    { i: 'eye', t: 'Read an address', d: 'What the chain knows about any wallet', u: h('peek') },
     { i: 'receipt', t: 'Receipts', d: 'A card for every payment that lands', u: h('uses') },
+    { i: 'river', t: 'The river', d: 'The vault, read live from Elysium', u: h('river') },
     { i: 'app', t: 'Open the app', d: 'Request, pay and payroll in one place', u: '/app' },
+    { i: 'bridge', t: 'Bridge to Elysium', d: 'Move HYPE and USDC onto the chain', u: CHAIN.bridge, ext: true },
   ] },
   { k: 'Learn', items: [
     { i: 'lantern', t: 'The idea', d: 'Why a payment should not be a postcard', u: h('idea') },
@@ -73,16 +74,20 @@ const MENUS = [
 export function navbar() {
   const nav = $('.nav'); if (!nav) return;
   nav.innerHTML = `
-  <div class="nv-l"><a class="nav-mark" href="/" aria-label="STYX home"><span class="nv-s"></span><span class="nv-word">STYX</span></a>
-    <a class="nv-live" href="${h('the-river')}" title="Latest Elysium block"><span class="dot off"></span><span class="mono" id="nv-block">Elysium</span></a></div>
+  <div class="nv-l"><a class="nav-mark" href="/" aria-label="STYX home"><span class="nv-s"></span><span class="nv-word">STYX</span></a></div>
   <nav class="nv-c" aria-label="Main">
     <i class="nv-ink" aria-hidden="true"></i>
     ${MENUS.map((m, i) => `<div class="nv-dd" data-i="${i}"><button class="nv-b" type="button" aria-expanded="false">${m.k}<i class="car"></i></button>
-      <div class="nv-panel" role="menu"><div class="nv-grid">${m.items.map(it => `<a class="nv-it" role="menuitem" href="${it.u}">${ico(it.i)}<span><b>${esc(it.t)}</b><small>${esc(it.d)}</small></span></a>`).join('')}</div></div></div>`).join('')}
-    <a class="nv-b nv-a" href="${h('the-river')}">River</a>
+      <div class="nv-panel" role="menu"><div class="nv-grid">${m.items.map(it => `<a class="nv-it" role="menuitem" href="${it.u}"${it.ext ? ' target="_blank" rel="noopener"' : ''}>${ico(it.i)}<span><b>${esc(it.t)}${it.ext ? ' ↗' : ''}</b><small>${esc(it.d)}</small></span></a>`).join('')}</div></div></div>`).join('')}
+    <a class="nv-b nv-a" href="${h('river')}">River</a>
+    <a class="nv-b nv-q" href="${h('links')}">Pay links</a>
+    <a class="nv-b nv-q" href="${h('status')}">Status</a>
+    <a class="nv-b nv-q" href="${h('faq')}">FAQ</a>
   </nav>
   <div class="nav-end">
     <button class="nv-k" type="button" aria-label="Search and commands (Ctrl K)">${ico('search')}<span>Search</span><kbd>Ctrl K</kbd></button>
+    <a class="nv-k nv-br" href="${CHAIN.bridge}" target="_blank" rel="noopener" title="Bridge to Elysium">${ico('bridge')}<span>Bridge</span></a>
+    <a class="nv-k nv-ex" href="${CHAIN.explorer}" target="_blank" rel="noopener" title="Elysium explorer">${ico('out')}<span>Explorer</span></a>
     <a class="nv-x" target="_blank" rel="noopener" aria-label="STYX on X" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l16 16M20 4 4 20" /></svg></a>
     <a class="btn btn-sm nv-app" href="/app">Open app</a>
     <button class="nav-menu" aria-label="Menu" aria-expanded="false"><i></i></button>
@@ -127,12 +132,6 @@ export function navbar() {
     last = y; prog.style.transform = `scaleX(${max > 0 ? (y / max).toFixed(4) : 0})`;
   }, null, 30);
 
-  // the live block in the corner
-  liveStatus(st => {
-    const b = $('#nv-block', nav), d = $('.nv-live .dot', nav);
-    if (st && st.block) { b.textContent = fmtInt(st.block); d.className = 'dot blink'; }
-    else { b.textContent = 'offline'; d.className = 'dot off'; }
-  });
   config().then(cf => { if (cf && cf.x) { const x = $('.nv-x', nav); x.href = cf.x; x.hidden = false; } });
 
   // the phone menu: the same groups, then the wallet and the app

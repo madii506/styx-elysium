@@ -1,7 +1,7 @@
 // docs: contents that follow the reader, copy buttons, the live block in the network table
 import { $, $$, boot, api, fmtInt, copy } from './core.js?v=2';
 import { river } from './scene.js?v=2';
-import { navbar } from './navbar.js?v=2';
+import { navbar } from './navbar.js?v=3';
 import { reconnect } from './wallet.js?v=2';
 
 boot(); navbar(); reconnect();

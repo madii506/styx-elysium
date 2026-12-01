@@ -3,7 +3,7 @@ import { $, $$, RM, PHONE, CHAIN, VAULT, TOKENS, api, config, boot, rail, onFram
 import { river } from './scene.js?v=2';
 import { deep, scramble } from './deep.js?v=2';
 import { W, onWallet, openPicker, reconnect } from './wallet.js?v=2';
-import { navbar } from './navbar.js?v=2';
+import { navbar } from './navbar.js?v=3';
 
 boot(); navbar(); rail(); deep(); reconnect();
 let CWk = null, ripBoost = 0, lastStatus = null;
@@ -29,7 +29,7 @@ let gateWheel = 0;
 addEventListener('wheel', e => { if (body.classList.contains('gated') && e.deltaY > 0 && (gateWheel += e.deltaY) > 260) enter(); }, { passive: true });
 let ty = null; addEventListener('touchstart', e => { ty = e.touches[0].clientY; }, { passive: true });
 addEventListener('touchmove', e => { if (ty != null && body.classList.contains('gated') && ty - e.touches[0].clientY > 90) { ty = null; enter(); } }, { passive: true });
-onWallet(w => { const b = $('#g-connect'); if (b) b.lastChild.textContent = w.addr ? short(w.addr, 6, 4) + ' · enter' : 'Connect wallet'; if (w.addr) peekMine(); });
+onWallet(w => { const b = $('#g-connect'); if (b) b.lastChild.textContent = w.addr ? short(w.addr, 6, 4) + ' · enter' : 'Connect wallet'; });
 
 // =====================================================================================  hero
 const heroEl = $('.hero'), wordBox = $('#hero-word'), copyEl = $('#hero-copy');
@@ -39,28 +39,31 @@ wordBox.appendChild(WMk.svg);
 function heroLayout(W, H) {
   const wide = W >= 900;
   if (wide) {
-    const s = Math.max(0.72, Math.min(1.15, W / 1440));
-    const wmW = Math.min(W * 0.42, 680), wmH = wmW / WMk.aspect, cx = W * 0.715;
-    const copyH = copyEl.offsetHeight || 200;
-    const WL = Math.round(Math.max(H * 0.42, Math.min(H * 0.6, H - (wmH * (1 - WMk.wlFrac) + 34 + copyH + 46))));
-    const top = WL - WMk.wlFrac * wmH;
+    const s = Math.max(0.72, Math.min(1.15, W / 1440)), cx = W / 2;
+    const wmW = Math.min(W * 0.5, 780), wmH = wmW / WMk.aspect, cw = Math.min(660, W * 0.6);
+    Object.assign(copyEl.style, { left: (cx - cw / 2) + 'px', right: 'auto', width: cw + 'px', padding: '0' });
+    const copyH = copyEl.offsetHeight || 200, below = wmH * (1 - WMk.wlFrac);
+    const WL = Math.round(Math.max(H * 0.34, Math.min(H * 0.5, H - (below + 30 + copyH + 150))));
+    const top = WL - WMk.wlFrac * wmH, ctop = top + wmH + 30;
     Object.assign(wordBox.style, { width: wmW + 'px', left: (cx - wmW / 2) + 'px', top: top + 'px', transform: 'none' });
-    const cw = Math.min(640, W * 0.48);
-    Object.assign(copyEl.style, { left: (cx - cw / 2) + 'px', right: 'auto', width: cw + 'px', top: (top + wmH + 34) + 'px', padding: '0' });
-    const fy = WL + (H - WL) * 0.36, fmid = W * 0.27;
+    copyEl.style.top = ctop + 'px';
+    const fy = Math.min(H - 46, Math.max(ctop + copyH + 118, H - 88));
     return {
       WL, s,
       ridges: [
-        { peaks: [[0.12, 0.40, 0.08], [0.29, 0.33, 0.065], [0.4, 0.17, 0.05]], angle: 90, gap: 6, ha: 0.18, oa: 0.45, ow: 1, lw: 0.7, depth: 0.2, rough: 6 },
-        { peaks: [[0.06, 0.36, 0.055], [0.18, 0.5, 0.042], [0.28, 0.28, 0.045], [0.37, 0.17, 0.045], [0.44, 0.06, 0.035]], angle: 72, gap: 4.2, ha: 0.34, oa: 0.85, ow: 1.4, depth: 0.5, rough: 7 },
-        { peaks: [[0.02, 0.25, 0.045], [0.13, 0.31, 0.04], [0.24, 0.14, 0.045], [0.38, 0.05, 0.04]], angle: -62, gap: 3.4, ha: 0.5, cross: 0.28, oa: 0.95, ow: 1.5, depth: 0.85, rough: 5 },
+        { peaks: [[0.04, 0.52, 0.07], [0.15, 0.36, 0.055], [0.85, 0.38, 0.055], [0.96, 0.54, 0.07]], angle: 90, gap: 6, ha: 0.18, oa: 0.45, ow: 1, lw: 0.7, depth: 0.2, rough: 6 },
+        { peaks: [[0.02, 0.4, 0.05], [0.1, 0.56, 0.04], [0.18, 0.24, 0.035], [0.82, 0.27, 0.035], [0.9, 0.5, 0.04], [0.985, 0.42, 0.05]], angle: 72, gap: 4.2, ha: 0.34, oa: 0.85, ow: 1.4, depth: 0.5, rough: 7 },
+        { peaks: [[0.05, 0.28, 0.04], [0.14, 0.17, 0.03], [0.86, 0.19, 0.03], [0.95, 0.3, 0.04]], angle: -62, gap: 3.4, ha: 0.5, cross: 0.28, oa: 0.95, ow: 1.5, depth: 0.85, rough: 5 },
       ],
-      moon: { x: W * 0.6, y: Math.max(110, H * 0.17), r: Math.max(18, Math.min(32, H * 0.034)) },
-      stars: 48, starMaxY: WL * 0.66, starOk: (x, y) => !(x > cx - wmW / 2 - 30 && x < cx + wmW / 2 + 30 && y > top - 40) && y > 80,
-      mist: [[W * 0.02, W * 0.34, WL - 12, 0.55, 5], [W * 0.12, W * 0.5, WL - 22, 0.4, 3], [W * 0.28, W * 0.6, WL - 8, 0.5, 6], [0, W * 0.2, WL - 30, 0.3, 4]],
-      ferry: { x0: W * 0.12, x1: W * 0.42, y: fy, s: 0.82 * s, T: 40 },
-      clear: [{ x0: cx - cw / 2 - 40, y0: WL + 8, x1: W + 300, y1: H + 300, f: 150, fy: 0.2 }],
-      density: (x, y) => Math.min(1, 0.16 + 0.9 * Math.exp(-(((x - fmid) / (W * 0.2)) ** 2)) * Math.exp(-(((y - fy - 20) / ((H - WL) * 0.3)) ** 2)) + 0.7 * Math.exp(-(((x - W * 0.2) / (W * 0.3)) ** 2)) * Math.exp(-(((y - WL) / 26) ** 2))),
+      moon: { x: cx + wmW * 0.36, y: Math.max(104, top - Math.max(70, top * 0.42)), r: Math.max(18, Math.min(30, H * 0.032)) },
+      stars: 54, starMaxY: WL * 0.8, starOk: (x, y) => y > 84 && !(x > cx - wmW / 2 - 30 && x < cx + wmW / 2 + 30 && y > top - 30),
+      mist: [[W * 0.01, W * 0.26, WL - 12, 0.55, 5], [W * 0.74, W * 0.99, WL - 12, 0.55, 4], [W * 0.06, W * 0.22, WL - 24, 0.35, 3], [W * 0.78, W * 0.94, WL - 26, 0.35, 3]],
+      ferry: { x0: W * 0.13, x1: W * 0.87, y: fy, s: 0.6 * s, T: 52 },
+      clear: [
+        { x0: cx - wmW / 2 - 16, y0: WL + 4, x1: cx + wmW / 2 + 16, y1: top + wmH + 8, f: 50, fy: 0.3 },
+        { x0: cx - cw / 2 - 20, y0: ctop - 14, x1: cx + cw / 2 + 20, y1: ctop + copyH + 12, f: 90, fy: 0.6 },
+      ],
+      density: (x, y) => Math.min(1, 0.22 + 0.55 * Math.exp(-(((y - fy) / 70) ** 2)) + 0.6 * Math.exp(-(((y - WL) / 26) ** 2)) * (Math.abs(x - cx) > wmW * 0.5 ? 1 : 0.3)),
       notes: true,
     };
   }
@@ -412,38 +415,6 @@ $$('.qa button').forEach(b => b.addEventListener('click', () => { const q = b.pa
   river($('#close-c'), layout, { seed: 23, flow: 0.8 });
   if (!RM) onFrame(now => CWk.tick(now / 1000, 1.2), sec, 40);
 })();
-
-// =====================================================================================  02: what the chain knows about an address
-const pkIn = $('#pk-in'), pkCard = $('#pk-card');
-let pkBusy = false;
-async function peek(addr, mine = false) {
-  addr = String(addr || '').trim();
-  if (!isAddr(addr)) { pkIn.classList.add('bad'); $('#pk-note').textContent = 'That is not an Elysium address: 0x followed by 40 hex characters.'; return; }
-  if (pkBusy) return; pkBusy = true; pkIn.classList.remove('bad'); pkIn.value = addr;
-  pkCard.dataset.state = 'loading'; $('#pk-go').textContent = 'Reading…';
-  $('#pk-addr').textContent = short(addr, 10, 8); scramble($('#pk-addr'), short(addr, 10, 8), 700);
-  try {
-    const r = await api('/api/peek?a=' + addr, 12000);
-    pkCard.dataset.state = 'done';
-    $('#pk-block').textContent = 'block ' + fmtInt(r.block);
-    countUp($('#pk-hype'), r.hype || 0, v => fmt(v, 4), 900);
-    countUp($('#pk-usdc'), r.usdc || 0, v => fmt(v, 2), 900);
-    countUp($('#pk-nonce'), r.sent || 0, fmtInt, 900);
-    $('#pk-kind').textContent = r.contract ? 'a contract' : 'a wallet';
-    $('#pk-verdict').textContent = r.sent > 0
-      ? `${mine ? 'This is you. ' : ''}Anyone with this address can read every one of those ${fmtInt(r.sent)} transactions, who was on the other side, and what moved.`
-      : `${mine ? 'This is you. ' : ''}A clean address, for now. The first transfer that funds it becomes the line back to whoever sent it.`;
-    const lk = $('#pk-link'); lk.href = addrUrl(addr); lk.hidden = false;
-    $('#pk-note').textContent = mine ? 'Read from your connected wallet\'s address. Nothing is stored.' : 'Nothing is stored. The address goes to this site\'s API, which asks Elysium and answers.';
-  } catch (e) {
-    pkCard.dataset.state = 'empty'; $('#pk-verdict').textContent = 'Elysium did not answer this time. Try again in a moment.';
-  } finally { pkBusy = false; $('#pk-go').textContent = 'Read it'; }
-}
-$('#pk-form').addEventListener('submit', e => { e.preventDefault(); peek(pkIn.value); });
-$('#pk-me').addEventListener('click', async () => { if (W.addr) return peek(W.addr, true); const ok = await openPicker(); if (ok && W.addr) peek(W.addr, true); });
-let pkAuto = false;
-function peekMine() { if (W.addr && !pkAuto) { pkAuto = true; peek(W.addr, true); } }
-if (W.addr) peekMine();
 
 // =====================================================================================  09: the crowd around the river
 function crowd(f) {
