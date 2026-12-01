@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>STYX</title>
+<meta name="description" content="How STYX works: the waterline, pay links, payroll lists, the ferry, fees, limits, contracts and the API.">
+<meta name="theme-color" content="#222e78">
+<link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/assets/img/icon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/assets/img/icon-180.png">
+<meta property="og:title" content="STYX">
+<meta property="og:image" content="/assets/img/og.jpg">
+<link rel="preload" href="/assets/fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/css/styx.css?v=2">
+<link rel="stylesheet" href="/assets/css/docs.css?v=1">
+<script src="/assets/js/lenis.min.js" defer></script>
+<script type="module" src="/assets/js/docs.js?v=1"></script>
+</head>
+<body class="docs">
+<header class="nav">
+  <a class="nav-mark" href="/" aria-label="STYX home"></a>
+  <nav class="nav-links" aria-label="Pages"><a href="/">Home</a><a href="/app">App</a><a href="/docs" class="on">Docs</a></nav>
+  <div class="nav-end"><a class="btn btn-sm" href="/app">Open app</a><button class="nav-menu" aria-label="Menu" aria-expanded="false"><i></i></button></div>
+</header>
+<div class="sheet" aria-label="Menu"><a href="/">Home</a><a href="/app">App</a><a href="/docs">Docs</a></div>
+
+<main>
+<section class="phead docs-head">
+  <canvas id="docs-c" aria-hidden="true"></canvas>
+  <div class="wrap"><h1 class="split">The <span class="wl">docs</span>.</h1><p class="lead rv">Everything STYX does, what it can't do yet, and every number and address behind it. Short sections, plain words.</p></div>
+</section>
+
+<div class="docs-body">
+  <div class="wrap dgrid">
+    <aside class="toc" aria-label="Contents">
+      <div class="toc-in">
+        <span class="out-k">Contents</span>
+        <a href="#overview">Overview</a><a href="#waterline">The waterline</a><a href="#crossing">How a payment crosses</a><a href="#links">Pay links</a><a href="#payroll">Payroll lists</a><a href="#receipts">Receipts</a><a href="#ferry">The ferry</a><a href="#fees">Fees and limits</a><a href="#network">Network</a><a href="#contracts">Contracts</a><a href="#api">The STYX API</a><a href="#site">This site</a><a href="#status">Status</a><a href="#risks">Risks</a>
+        <div class="toc-bar"><i id="toc-p"></i></div>
+      </div>
+    </aside>
+    <article class="doc">
+      <section id="overview"><span class="dk">01</span><h2>Overview</h2>
+        <p>STYX is a payments app for Elysium, the EVM layer 2 for Hyperliquid. It is built around one idea: a payment should show the chain what it needs to check, and nothing about who paid whom or how much.</p>
+        <p>STYX does this on top of Gloam's shielded vault, a pool where HYPE and USDC are held as sealed notes. STYX adds the parts people touch: pay links, payroll lists, receipts, the relay, and a live view of the vault.</p>
+        <div class="callout"><b>Honest framing.</b> The private engine is in build. Today the app settles payments as normal, public Elysium transfers and says so on every screen before you sign. Everything on this page marked <span class="tag2 build">in build</span> describes how it will work, not how it works now.</div>
+      </section>
+
+      <section id="waterline"><span class="dk">02</span><h2>The waterline</h2>
+        <p>The waterline is the line between what the chain shows and what it doesn't. Above it, anything anyone can read on the explorer. Below it, what only you and the person you paid can read.</p>
+        <div class="tbl">
+          <div class="tr th"><span>Thing</span><span>Side</span><span>Who can see it</span></div>
+          <div class="tr"><span>Who paid whom</span><span>Below</span><span>You and the recipient</span></div>
+          <div class="tr"><span>The amount of a payment</span><span>Below</span><span>You and the recipient</span></div>
+          <div class="tr"><span>Shielding into the vault</span><span>Above</span><span>Everyone: address and amount in</span></div>
+          <div class="tr"><span>Going ashore</span><span>Above</span><span>Everyone: address and amount out</span></div>
+          <div class="tr"><span>Timing</span><span>Above</span><span>Everyone: block times are public</span></div>
+          <div class="tr"><span>Your IP address</span><span>Off chain</span><span>The relay that sends your proof</span></div>
+        </div>
+        <p>The practical rule: wait between shielding and paying, and avoid round, unique amounts on the way in and out. A note that sits in the vault while others come and go is harder to match than one that crosses in the same minute.</p>
+      </section>
+
+      <section id="crossing"><span class="dk">03</span><h2>How a payment crosses <span class="tag2 build">in build</span></h2>
+        <ol class="steps">
+          <li><b>Board.</b> You shield HYPE or USDC into the vault. Your device writes a note, a commitment to the amount and your key, and the vault adds it to its tree of notes. This step is public: the chain sees your address and the amount going in.</li>
+          <li><b>Cross.</b> To pay, your device builds a zero-knowledge proof that you own an unspent note in the tree, without saying which one. A relay submits the proof, so the transaction is not signed by your wallet.</li>
+          <li><b>Arrive.</b> The vault records a nullifier for the old note, so it can't be spent twice, and adds a new note sealed to the recipient's key. The chain sees two hashes and a proof that checks out.</li>
+          <li><b>Ashore.</b> The recipient keeps the note, pays it on, or withdraws to any address. Withdrawing is public, and the vault keeps 0.5% of value leaving it.</li>
+        </ol>
+        <p>Proofs are made in your browser. The circuits are large (around 15 MB) and load once, the first time you shield.</p>
+      </section>
+
+      <section id="links"><span class="dk">04</span><h2>Pay links <span class="tag2 live">live</span></h2>
+        <p>A pay link asks someone to pay you. Everything in the request travels after the <code>#</code>, the fragment, which browsers never send to any server.</p>
+        <pre class="code"><button class="cp" type="button">Copy</button><code>https://&lt;styx&gt;/app#pay=&lt;base64url(JSON)&gt;
+
+{ "v": 1, "to": "0x…40 hex", "tok": "USDC" | "HYPE", "amt": "250", "memo": "optional, up to 80 chars" }</code></pre>
+        <p>The pay screen checks the link before showing a button: a real address, a known token, an amount with no more decimals than the token has (6 for USDC, 18 for HYPE). It checks your network and your balance, and asks you to confirm that the payment is public until the engine opens.</p>
+        <p>USDC on Elysium is <code class="addr">0xb47c4C8F73F009CC0C0d3f92B388d13E293F0B65</code>. HYPE is the native gas token.</p>
+      </section>
+
+      <section id="payroll"><span class="dk">05</span><h2>Payroll lists <span class="tag2 live">live</span></h2>
+        <p>Paste or load a list with one payment per line. Commas, semicolons, tabs or spaces all work, and a header row is skipped.</p>
+        <pre class="code"><button class="cp" type="button">Copy</button><code>address,amount
+0x4be1…,3200
+0x90c7…,2850</code></pre>
+        <p>The app flags lines that aren't addresses, amounts it can't read, and addresses that appear twice. It totals the clean lines per token and can download them as a clean CSV. Nothing is uploaded: the list never leaves your browser.</p>
+        <p>Paying a list sends one transfer per line from your wallet, each confirmed by you. Until the engine opens, each line is public. With the engine, the whole list is paid from your notes and each person receives their own sealed note.</p>
+      </section>
+
+      <section id="receipts"><span class="dk">06</span><h2>Receipts <span class="tag2 live">live</span></h2>
+        <p>After a payment lands, the app can draw a receipt card in your browser: amount, token, both addresses, the transaction and its block, and whether it settled publicly. It downloads as a PNG you can send to whoever needs proof.</p>
+        <p>With the engine, a receipt will prove a single note to a single reader without opening the rest of your history.</p>
+      </section>
+
+      <section id="ferry"><span class="dk">07</span><h2>The ferry <span class="tag2 wait">after launch</span></h2>
+        <p>$STYX launches on Montra with a Uniswap v4 pool. The pool's fee is routed to the ferry's address, where it waits in plain view. Every hour, on the hour, the ferry pays holders their share as private notes.</p>
+        <p>The token address appears on the home page and in the pinned post at the same moment. Anyone posting one before that is not us. Until then the home page shows a clock for the top of each hour and no numbers.</p>
+      </section>
+
+      <section id="fees"><span class="dk">08</span><h2>Fees and limits</h2>
+        <div class="tbl">
+          <div class="tr th"><span>Item</span><span>Amount</span><span>Paid to</span></div>
+          <div class="tr"><span>Gas</span><span>Network price, in HYPE</span><span>Elysium</span></div>
+          <div class="tr"><span>Vault toll</span><span>0.5% of value leaving the vault</span><span>Gloam</span></div>
+          <div class="tr"><span>Relay fee</span><span>Shown before you sign</span><span>The relay (engine only)</span></div>
+          <div class="tr"><span>Deposit cap</span><span>12 HYPE or 500 USDC per deposit</span><span>Set by the vault</span></div>
+        </div>
+      </section>
+
+      <section id="network"><span class="dk">09</span><h2>Network</h2>
+        <div class="tbl kvt" id="net-tbl">
+          <div class="tr"><span>Name</span><span>Elysium</span></div>
+          <div class="tr"><span>Chain ID</span><span><code>99901</code> (<code>0x1863d</code>)</span></div>
+          <div class="tr"><span>Gas token</span><span>HYPE, 18 decimals</span></div>
+          <div class="tr"><span>Block time</span><span>100 ms</span></div>
+          <div class="tr"><span>RPC</span><span><code class="addr">https://rpc.elysium.kinetiq.xyz</code></span></div>
+          <div class="tr"><span>Explorer</span><span><a class="link" href="https://elysium.kinetiq.xyz/explorer" target="_blank" rel="noopener">elysium.kinetiq.xyz/explorer</a></span></div>
+          <div class="tr"><span>Bridge</span><span><a class="link" href="https://elysium.kinetiq.xyz/bridge" target="_blank" rel="noopener">elysium.kinetiq.xyz/bridge</a></span></div>
+          <div class="tr"><span>Latest block</span><span class="mono" id="net-block">—</span></div>
+        </div>
+        <p>Elysium is an Arbitrum Orbit chain that settles to HyperEVM. Some wallet libraries ship a different chain called "Elysium" (ID 1338); it is not this one. Check the chain ID.</p>
+      </section>
+
+      <section id="contracts"><span class="dk">10</span><h2>Contracts</h2>
+        <div class="tbl kvt">
+          <div class="tr"><span>Gloam vault</span><span><code class="addr">0x89d3042390204f57b8b4F8949D3c2203E4002164</code></span></div>
+          <div class="tr"><span>USDC</span><span><code class="addr">0xb47c4C8F73F009CC0C0d3f92B388d13E293F0B65</code></span></div>
+          <div class="tr"><span>WHYPE</span><span><code class="addr">0x6521f9729d6c65e5e743de144f5546f334ea7d15</code></span></div>
+          <div class="tr"><span>$STYX</span><span>appears at launch</span></div>
+        </div>
+        <p>The vault's <code>nextIndex()</code> is the number of notes ever written to its tree, which is what the live strip shows as notes. The river on the home page lists the latest transactions that touched the vault, read straight from its logs.</p>
+      </section>
+
+      <section id="api"><span class="dk">11</span><h2>The STYX API</h2>
+        <p>The site reads the chain through three small read-only endpoints, so your browser only ever talks to this site. Anyone can call them.</p>
+        <pre class="code"><button class="cp" type="button">Copy</button><code>GET /api/status   → { chainId, block, gasGwei, vault: { address, notes, hype, usdc }, t }
+GET /api/feed     → { head, from, txCount, items: [{ tx, block, events, time }], t }
+GET /api/config   → { ca, x, trade, ferry, engine }</code></pre>
+        <p><code>/api/feed</code> reads every log the vault emitted in the last three million blocks (about three and a half days at 100 ms), groups the logs by transaction and returns the newest eight with their block times. If that stretch is quiet it reads back to the vault's first block. An empty list means nothing touched the vault, not that something broke.</p>
+      </section>
+
+      <section id="site"><span class="dk">12</span><h2>This site</h2>
+        <ul class="dl">
+          <li>No accounts, no cookies, no analytics.</li>
+          <li>A strict content security policy: pages load scripts, styles and fonts only from this site, and connect only to this site.</li>
+          <li>Your wallet talks to Elysium through its own connection. STYX never sees your keys.</li>
+          <li>Pay links, payroll lists and receipts are handled in your browser.</li>
+        </ul>
+      </section>
+
+      <section id="status"><span class="dk">13</span><h2>Status</h2>
+        <div class="tbl">
+          <div class="tr th"><span>Part</span><span>State</span><span>Note</span></div>
+          <div class="tr"><span>Wallet and network</span><span><span class="tag2 live">live</span></span><span>Any EIP-6963 wallet; adds Elysium in one click</span></div>
+          <div class="tr"><span>Pay links</span><span><span class="tag2 live">live</span></span><span>Settle publicly until the engine opens</span></div>
+          <div class="tr"><span>Payroll lists</span><span><span class="tag2 live">live</span></span><span>Checked in the browser; paid line by line</span></div>
+          <div class="tr"><span>Receipts</span><span><span class="tag2 live">live</span></span><span>PNG drawn in the browser</span></div>
+          <div class="tr"><span>The river</span><span><span class="tag2 live">live</span></span><span>Read from Elysium</span></div>
+          <div class="tr"><span>Private engine</span><span><span class="tag2 build">in build</span></span><span>Shield, cross, ashore through the Gloam vault</span></div>
+          <div class="tr"><span>The ferry</span><span><span class="tag2 wait">after launch</span></span><span>Hourly payouts from the Montra pool's fee</span></div>
+        </div>
+      </section>
+
+      <section id="risks"><span class="dk">14</span><h2>Risks</h2>
+        <ul class="dl">
+          <li>STYX's own code has not been audited. Move amounts you can afford to lose.</li>
+          <li>Privacy depends on the crowd. A vault with few notes hides less, and timing can link a deposit to a payment.</li>
+          <li>The relay can see your IP address. Use a VPN or Tor if that matters to you.</li>
+          <li>Elysium, Gloam and Montra are run by others. STYX is independent and not affiliated with Kinetiq, Gloam, Cloak or Montra.</li>
+          <li>Nothing here is financial advice.</li>
+        </ul>
+      </section>
+    </article>
+  </div>
+</div>
+</main>
+<span class="sr" aria-live="polite" id="say"></span>
+</body>
+</html>

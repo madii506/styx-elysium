@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>STYX</title>
+<meta name="description" content="Pay links, payroll checks and the live river on Elysium, from your own wallet.">
+<meta name="theme-color" content="#222e78">
+<link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/assets/img/icon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/assets/img/icon-180.png">
+<meta property="og:title" content="STYX">
+<meta property="og:image" content="/assets/img/og.jpg">
+<link rel="preload" href="/assets/fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/css/styx.css?v=2">
+<link rel="stylesheet" href="/assets/css/app.css?v=1">
+<script src="/assets/js/qrcode.min.js" defer></script>
+<script type="module" src="/assets/js/app.js?v=1"></script>
+</head>
+<body class="app">
+
+<header class="nav">
+  <a class="nav-mark" href="/" aria-label="STYX home"></a>
+  <nav class="nav-links" aria-label="Pages"><a href="/">Home</a><a href="/app" class="on">App</a><a href="/docs">Docs</a></nav>
+  <div class="nav-end">
+    <button class="btn btn-sm" id="w-btn" type="button">Connect wallet</button>
+    <button class="nav-menu" aria-label="Menu" aria-expanded="false"><i></i></button>
+  </div>
+</header>
+<div class="sheet" aria-label="Menu"><a href="/">Home</a><a href="/app">App</a><a href="/docs">Docs</a></div>
+
+<main>
+<section class="phead app-head">
+  <canvas id="app-c" aria-hidden="true"></canvas>
+  <div class="wrap">
+    <h1 class="split">Cross the <span class="wl">Styx</span>.</h1>
+    <p class="lead rv">Pay links, payroll checks and the live river, from your own wallet. Nothing to sign up for, nothing stored on a server.</p>
+  </div>
+</section>
+
+<section class="app-main">
+  <div class="wrap">
+    <div class="engine rv" id="engine"><span class="sb-s build"><i></i>Engine in build</span><p>Until the private engine opens, payments here settle as <b>normal Elysium transfers</b>. Every screen says so before you sign.</p><a class="link" href="/docs#status">What that means</a></div>
+
+    <div class="app-grid">
+      <div class="panel rv" id="panel">
+        <div class="tabs" role="tablist">
+          <button role="tab" data-tab="request" class="on">Request</button>
+          <button role="tab" data-tab="pay">Pay</button>
+          <button role="tab" data-tab="payroll">Payroll</button>
+          <i class="tab-ink" aria-hidden="true"></i>
+        </div>
+
+        <!-- request -->
+        <div class="tab-body on" data-body="request">
+          <form class="form" id="rq-form" autocomplete="off" novalidate>
+            <label class="field"><span>Amount</span><div class="amt"><input class="inp" id="rq-amt" inputmode="decimal" placeholder="250" maxlength="18"><div class="tok"><button type="button" class="on" data-t="USDC">USDC</button><button type="button" data-t="HYPE">HYPE</button></div></div></label>
+            <label class="field"><span>Pay to</span><div class="amt"><input class="inp mono" id="rq-to" placeholder="0x… your Elysium address" spellcheck="false" maxlength="42"><button class="btn btn-ghost btn-sm mine" type="button" id="rq-mine" disabled>Mine</button></div></label>
+            <label class="field"><span>Note</span><input class="inp" id="rq-memo" placeholder="what it's for" maxlength="80"></label>
+          </form>
+          <div class="out hide" id="rq-out">
+            <div class="out-l"><div class="out-k">Your link</div><div class="out-v mono" id="rq-link"></div>
+              <div class="t-acts2"><button class="btn btn-sm" id="rq-copy" type="button">Copy link</button><a class="btn btn-sm btn-ghost" id="rq-test" href="#">Open the pay screen</a></div></div>
+            <div class="qr qr-l"><canvas id="rq-qr" width="29" height="29"></canvas></div>
+          </div>
+        </div>
+
+        <!-- pay -->
+        <div class="tab-body" data-body="pay">
+          <label class="field"><span>Pay link</span><div class="amt"><input class="inp mono" id="py-in" placeholder="paste a STYX pay link" spellcheck="false"><button class="btn btn-ghost btn-sm" id="py-open" type="button">Open</button></div></label>
+          <div class="req hide" id="py-req">
+            <div class="req-top"><span class="out-k">Request</span><span class="chip" id="py-net"><span class="dot off"></span>Elysium</span></div>
+            <div class="req-amt" id="py-amt"></div>
+            <div class="req-memo" id="py-memo"></div>
+            <dl class="kv"><dt>To</dt><dd class="mono" id="py-to"></dd><dt>Network</dt><dd>Elysium · chain 99901</dd><dt>Settles as</dt><dd>A normal transfer: your address, theirs and the amount are public</dd></dl>
+            <label class="ack"><input type="checkbox" id="py-ack"><span>I understand this payment is public on Elysium.</span></label>
+            <button class="btn wide" id="py-go" type="button" disabled>Connect a wallet to pay</button>
+            <div class="tx-state hide" id="py-state"></div>
+          </div>
+          <p class="empty" id="py-empty">Open a pay link, or paste one above. A link carries the amount, the token and the address, and nothing leaves your browser.</p>
+        </div>
+
+        <!-- payroll -->
+        <div class="tab-body" data-body="payroll">
+          <label class="field"><span>One payment per line: address, amount</span><textarea class="inp mono" id="pr-in" spellcheck="false" placeholder="0x4be1…a39f, 3200&#10;0x90c7…11d4, 2850"></textarea></label>
+          <div class="pr-bar"><div class="tok" id="pr-tok"><button type="button" class="on" data-t="USDC">USDC</button><button type="button" data-t="HYPE">HYPE</button></div><button class="btn btn-sm" id="pr-check" type="button">Check the list</button><label class="btn btn-sm btn-ghost file">Load a CSV<input type="file" id="pr-file" accept=".csv,.txt,text/csv,text/plain" hidden></label></div>
+          <div class="pr-out hide" id="pr-out">
+            <div class="pr-sum" id="pr-sum"></div>
+            <div class="pr-tab" id="pr-tab"></div>
+            <div class="pr-acts"><button class="btn btn-sm btn-ghost" id="pr-dl" type="button">Download the clean list</button><button class="btn btn-sm" id="pr-pay" type="button" disabled>Connect a wallet to pay</button></div>
+            <p class="note">Each line is its own transfer from your wallet, signed one at a time. Until the engine opens, every line is public on Elysium.</p>
+          </div>
+        </div>
+      </div>
+
+      <aside class="side">
+        <div class="card rv" id="w-card">
+          <div class="card-h"><span class="out-k">Wallet</span><span class="chip" id="w-chip"><span class="dot off"></span>Not connected</span></div>
+          <div id="w-body"><p class="empty">Connect any EVM wallet. STYX adds the Elysium network for you and reads your HYPE and USDC through your wallet.</p><button class="btn wide" id="w-connect" type="button">Connect wallet</button></div>
+        </div>
+        <div class="card rv" style="--d:1" id="v-card">
+          <div class="card-h"><span class="out-k">The vault, live</span><span class="chip" id="v-chip"><span class="dot blink"></span>Reading</span></div>
+          <dl class="kv" id="v-kv"><dt>Block</dt><dd class="mono" id="v-block">—</dd><dt>Notes</dt><dd class="mono" id="v-notes">—</dd><dt>HYPE held</dt><dd class="mono" id="v-hype">—</dd><dt>USDC held</dt><dd class="mono" id="v-usdc">—</dd></dl>
+          <a class="link mono small" id="v-link" href="#" target="_blank" rel="noopener">Gloam vault 0x89d3…2164</a>
+        </div>
+        <div class="card rv" style="--d:2">
+          <div class="card-h"><span class="out-k">Elysium</span></div>
+          <dl class="kv"><dt>Chain ID</dt><dd class="mono">99901</dd><dt>Gas</dt><dd class="mono">HYPE</dd><dt>RPC</dt><dd class="mono small">rpc.elysium.kinetiq.xyz</dd></dl>
+          <div class="row-btns"><button class="btn btn-sm btn-ghost" id="n-add" type="button">Add to wallet</button><a class="btn btn-sm btn-ghost" href="https://elysium.kinetiq.xyz/bridge" target="_blank" rel="noopener">Bridge</a><a class="btn btn-sm btn-ghost" href="https://elysium.kinetiq.xyz/explorer" target="_blank" rel="noopener">Explorer</a></div>
+        </div>
+      </aside>
+    </div>
+  </div>
+</section>
+</main>
+
+<div class="modal" id="pick" role="dialog" aria-modal="true" aria-label="Choose a wallet" hidden>
+  <div class="modal-in">
+    <div class="card-h"><span class="out-k">Choose a wallet</span><button class="x" id="pick-x" aria-label="Close" type="button">×</button></div>
+    <div id="pick-list"></div>
+  </div>
+</div>
+<span class="sr" aria-live="polite" id="say"></span>
+</body>
+</html>

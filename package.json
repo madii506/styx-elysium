@@ -1,0 +1,6 @@
+{
+  "name": "styx-site",
+  "private": true,
+  "description": "STYX: private payments on Elysium. Static pages plus three read-only Vercel functions.",
+  "engines": { "node": ">=18" }
+}
