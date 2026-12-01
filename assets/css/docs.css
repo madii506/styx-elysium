@@ -11,7 +11,7 @@
 .toc a.on{color:var(--ink);border-left-color:var(--amber)}
 .toc-bar{margin-top:18px;height:2px;background:var(--line);position:relative}
 .toc-bar i{position:absolute;inset:0;background:var(--amber);transform-origin:left;transform:scaleX(0)}
-@media (max-width:900px){.dgrid{grid-template-columns:minmax(0,1fr)}.toc{display:none}.cp{height:40px;padding:0 14px}}
+@media (max-width:900px){.dgrid{grid-template-columns:minmax(0,1fr)}.toc{display:none}.code .cp{height:40px;padding:0 14px}}
 .doc{max-width:760px}
 .doc section{padding:0 0 64px;margin-bottom:64px;border-bottom:1px solid var(--line);scroll-margin-top:90px}
 .doc section:last-child{border-bottom:0}
